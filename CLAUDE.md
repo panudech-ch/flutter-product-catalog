@@ -50,6 +50,10 @@ Grid columns: มือถือ 2 · >600dp 3 · >900dp 4
 ### Fonts (ต้อง bundle เป็น asset)
 Plus Jakarta Sans (body/heading) · JetBrains Mono (ราคา/sku/labels)
 
+### Splash / Logo / App Icon (design ไม่มีให้)
+- **Splash screen: ทำเอง** (ไม่รอ design) — `flutter_native_splash`, พื้น Primary #2A6FDB + logo กลางจอ, ทำใน Phase 1
+- **App Icon (launcher) + In-app Logo: PENDING** — เจ้าของยังไม่ตัดสิน ("เอาไว้ก่อน"). อย่าเพิ่งทำ. ถ้าจะทำภายหลัง: ขอจาก design (1024×1024 PNG) หรือ dev ทำ text-based monogram บนสี Primary
+
 ---
 
 ## 3. API (DummyJSON)
