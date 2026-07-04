@@ -1,0 +1,18 @@
+import 'package:dartz/dartz.dart';
+
+import 'package:product_category/core/error/failures.dart';
+import 'package:product_category/features/products/domain/entities/products_page.dart';
+
+/// Domain contract for product data. The domain owns this interface; the data
+/// layer provides the implementation. Because Bloc/use cases depend on this
+/// abstraction (not on Dio), the whole chain is mockable and testable.
+abstract class ProductRepository {
+  /// Fetches a page of products.
+  ///
+  /// [limit] items starting after [skip]. Returns [Left] with a [Failure] on
+  /// error, [Right] with a [ProductsPage] on success.
+  Future<Either<Failure, ProductsPage>> getProducts({
+    required int limit,
+    required int skip,
+  });
+}
