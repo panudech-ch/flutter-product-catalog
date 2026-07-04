@@ -57,6 +57,17 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Design-system fonts, bundled as assets so they work offline with a fixed
+  # version (design v2 §01). Both are variable fonts — one file covers every
+  # weight — so we map the weights the design actually uses (400/700/800).
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: fonts/PlusJakartaSans-VariableFont_wght.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-VariableFont_wght.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

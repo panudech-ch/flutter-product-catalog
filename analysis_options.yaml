@@ -21,6 +21,10 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
+    # Enforce absolute `package:` imports everywhere — moving a file never
+    # breaks its imports, and every import self-documents which layer it points
+    # at. Relative imports (../../) will fail `flutter analyze`.
+    always_use_package_imports: true
     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
 
