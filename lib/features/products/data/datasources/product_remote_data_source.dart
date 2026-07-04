@@ -12,6 +12,12 @@ abstract class ProductRemoteDataSource {
     required int limit,
     required int skip,
   });
+
+  Future<ProductsPageModel> searchProducts({
+    required String query,
+    required int limit,
+    required int skip,
+  });
 }
 
 class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
@@ -23,14 +29,41 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
   Future<ProductsPageModel> getProducts({
     required int limit,
     required int skip,
-  }) async {
+  }) {
+    return _getPage(
+      ApiConstants.products,
+      {ApiConstants.qLimit: limit, ApiConstants.qSkip: skip},
+    );
+  }
+
+  @override
+  Future<ProductsPageModel> searchProducts({
+    required String query,
+    required int limit,
+    required int skip,
+  }) {
+    // /products/search returns the same {products,total,skip,limit} envelope,
+    // so the same parser is reused — only the path and the q param differ.
+    return _getPage(
+      ApiConstants.search,
+      {
+        ApiConstants.qSearch: query,
+        ApiConstants.qLimit: limit,
+        ApiConstants.qSkip: skip,
+      },
+    );
+  }
+
+  /// Shared GET + parse for the paginated product envelope. One place owns the
+  /// null-check and the Dio→exception mapping for every list-shaped endpoint.
+  Future<ProductsPageModel> _getPage(
+    String path,
+    Map<String, dynamic> queryParameters,
+  ) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        ApiConstants.products,
-        queryParameters: {
-          ApiConstants.qLimit: limit,
-          ApiConstants.qSkip: skip,
-        },
+        path,
+        queryParameters: queryParameters,
       );
 
       final data = response.data;

@@ -21,10 +21,34 @@ class ProductRepositoryImpl implements ProductRepository {
   Future<Either<Failure, ProductsPage>> getProducts({
     required int limit,
     required int skip,
-  }) async {
+  }) {
+    return _guard(
+      () => _remoteDataSource.getProducts(limit: limit, skip: skip),
+    );
+  }
+
+  @override
+  Future<Either<Failure, ProductsPage>> searchProducts({
+    required String query,
+    required int limit,
+    required int skip,
+  }) {
+    return _guard(
+      () => _remoteDataSource.searchProducts(
+        query: query,
+        limit: limit,
+        skip: skip,
+      ),
+    );
+  }
+
+  /// The one exception→failure boundary: run [request], wrap success in [Right],
+  /// route any error through [ExceptionMapper] to a domain [Failure] in [Left].
+  Future<Either<Failure, ProductsPage>> _guard(
+    Future<ProductsPage> Function() request,
+  ) async {
     try {
-      final page = await _remoteDataSource.getProducts(limit: limit, skip: skip);
-      return Right(page);
+      return Right(await request());
     } catch (e) {
       return Left(ExceptionMapper.map(e));
     }

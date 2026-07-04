@@ -29,11 +29,16 @@ class ProductListLoaded extends ProductListState {
     this.products, {
     required this.hasReachedMax,
     this.isLoadingMore = false,
+    this.query,
   });
 
   final List<Product> products;
   final bool hasReachedMax;
   final bool isLoadingMore;
+
+  /// The active search query, or null when showing the full product list. Kept
+  /// so LoadMore continues the right mode (search vs list).
+  final String? query;
 
   ProductListLoaded copyWith({
     List<Product>? products,
@@ -44,11 +49,24 @@ class ProductListLoaded extends ProductListState {
       products ?? this.products,
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      query: query,
     );
   }
 
   @override
-  List<Object?> get props => [products, hasReachedMax, isLoadingMore];
+  List<Object?> get props => [products, hasReachedMax, isLoadingMore, query];
+}
+
+/// A search returned no matches — distinct from [ProductListEmpty] so the UI can
+/// show search-specific copy ("Nothing matches …") and a clear-search action
+/// (design v3 §08 search.empty).
+class ProductListSearchEmpty extends ProductListState {
+  const ProductListSearchEmpty(this.query);
+
+  final String query;
+
+  @override
+  List<Object?> get props => [query];
 }
 
 /// Loaded successfully but there are no products — the UI shows the empty view.
