@@ -33,3 +33,19 @@ class SearchQueryChanged extends ProductListEvent {
   @override
   List<Object?> get props => [query];
 }
+
+/// Filter by a category, or return to Browse when [slug] is null ("All").
+/// Selecting a category clears any active search (§10 — modes are exclusive).
+class FilterByCategory extends ProductListEvent {
+  const FilterByCategory(this.slug);
+
+  final String? slug;
+
+  @override
+  List<Object?> get props => [slug];
+}
+
+/// Load the category list for the filter chips (fired once when the page opens).
+class CategoriesRequested extends ProductListEvent {
+  const CategoriesRequested();
+}

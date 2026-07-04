@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import 'package:product_category/core/error/exception_mapper.dart';
 import 'package:product_category/core/error/failures.dart';
 import 'package:product_category/features/products/data/datasources/product_remote_data_source.dart';
+import 'package:product_category/features/products/domain/entities/category.dart';
 import 'package:product_category/features/products/domain/entities/products_page.dart';
 import 'package:product_category/features/products/domain/repositories/product_repository.dart';
 
@@ -42,10 +43,30 @@ class ProductRepositoryImpl implements ProductRepository {
     );
   }
 
+  @override
+  Future<Either<Failure, ProductsPage>> getProductsByCategory({
+    required String slug,
+    required int limit,
+    required int skip,
+  }) {
+    return _guard(
+      () => _remoteDataSource.getProductsByCategory(
+        slug: slug,
+        limit: limit,
+        skip: skip,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<Category>>> getCategories() {
+    return _guard(_remoteDataSource.getCategories);
+  }
+
   /// The one exception→failure boundary: run [request], wrap success in [Right],
   /// route any error through [ExceptionMapper] to a domain [Failure] in [Left].
-  Future<Either<Failure, ProductsPage>> _guard(
-    Future<ProductsPage> Function() request,
+  Future<Either<Failure, T>> _guard<T>(
+    Future<T> Function() request,
   ) async {
     try {
       return Right(await request());

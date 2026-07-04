@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import 'package:product_category/core/error/failures.dart';
+import 'package:product_category/features/products/domain/entities/category.dart';
 import 'package:product_category/features/products/domain/entities/products_page.dart';
 
 /// Domain contract for product data. The domain owns this interface; the data
@@ -22,4 +23,14 @@ abstract class ProductRepository {
     required int limit,
     required int skip,
   });
+
+  /// Products in [slug] category, paginated like [getProducts].
+  Future<Either<Failure, ProductsPage>> getProductsByCategory({
+    required String slug,
+    required int limit,
+    required int skip,
+  });
+
+  /// All product categories, for the filter chips.
+  Future<Either<Failure, List<Category>>> getCategories();
 }

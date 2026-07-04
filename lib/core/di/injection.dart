@@ -4,7 +4,9 @@ import 'package:product_category/core/network/dio_client.dart';
 import 'package:product_category/features/products/data/datasources/product_remote_data_source.dart';
 import 'package:product_category/features/products/data/repositories/product_repository_impl.dart';
 import 'package:product_category/features/products/domain/repositories/product_repository.dart';
+import 'package:product_category/features/products/domain/usecases/get_categories.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/domain/usecases/get_products_by_category.dart';
 import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
@@ -47,10 +49,21 @@ void _registerProducts() {
   sl.registerLazySingleton<SearchProducts>(
     () => SearchProducts(sl<ProductRepository>()),
   );
+  sl.registerLazySingleton<GetProductsByCategory>(
+    () => GetProductsByCategory(sl<ProductRepository>()),
+  );
+  sl.registerLazySingleton<GetCategories>(
+    () => GetCategories(sl<ProductRepository>()),
+  );
 
   // Bloc is a factory, not a singleton: each screen gets a fresh instance with
   // its own lifecycle (created on entry, closed on exit) — never shared.
   sl.registerFactory<ProductListBloc>(
-    () => ProductListBloc(sl<GetProducts>(), sl<SearchProducts>()),
+    () => ProductListBloc(
+      sl<GetProducts>(),
+      sl<SearchProducts>(),
+      sl<GetProductsByCategory>(),
+      sl<GetCategories>(),
+    ),
   );
 }
