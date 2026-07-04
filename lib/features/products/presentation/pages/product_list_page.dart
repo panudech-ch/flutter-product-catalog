@@ -4,6 +4,7 @@ import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/widgets/empty_view.dart';
 import 'package:product_category/core/widgets/error_view.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
+import 'package:product_category/features/products/presentation/widgets/category_chips.dart';
 import 'package:product_category/features/products/presentation/widgets/product_grid.dart';
 
 /// The product list — the app's home screen (design v2 §02 "Discover").
@@ -19,7 +20,9 @@ class ProductListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<ProductListBloc>()..add(const FetchProducts()),
+      create: (_) => sl<ProductListBloc>()
+        ..add(const FetchProducts())
+        ..add(const CategoriesRequested()),
       child: const _ProductListView(),
     );
   }
@@ -64,6 +67,15 @@ class _ProductListViewState extends State<_ProductListView> {
     setState(() {});
   }
 
+  void _selectCategory(String? slug) {
+    // Selecting a category clears the search field (§10 — modes are exclusive).
+    if (_searchController.text.isNotEmpty) {
+      _searchController.clear();
+    }
+    context.read<ProductListBloc>().add(FilterByCategory(slug));
+    setState(() {});
+  }
+
   // Ask for the next page once the user scrolls past 80% of the list. The bloc's
   // droppable transformer + hasReachedMax guard make extra triggers harmless.
   void _onScroll() {
@@ -79,35 +91,63 @@ class _ProductListViewState extends State<_ProductListView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Discover'),
-        // Search stays pinned below the title (persistent chrome, design §04),
-        // so it survives content swaps between loaded/empty/error.
+        // Search + category chips stay pinned below the title (persistent
+        // chrome, design §04/§10), surviving content swaps between states.
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(64),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search products…',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: _clearSearch,
-                      ),
-              ),
+          preferredSize: const Size.fromHeight(112),
+          // Keep the chrome clear of the display cutout in landscape (the notch
+          // sits on the left), so the first "All" chip isn't hidden behind it.
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _onSearchChanged,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search products…',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: _clearSearch,
+                            ),
+                    ),
+                  ),
+                ),
+                // Chip chrome lives on the base state, so it's available in every
+                // state — the row stays stable whether the grid is loading,
+                // empty, showing results, or "no results".
+                BlocBuilder<ProductListBloc, ProductListState>(
+                  builder: (context, state) {
+                    return CategoryChips(
+                      categories: state.categories,
+                      selectedSlug: state.selectedCategory,
+                      onSelected: _selectCategory,
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
           ),
         ),
       ),
-      body: BlocBuilder<ProductListBloc, ProductListState>(
-        builder: (context, state) {
-          return switch (state) {
-            ProductListLoading() => const ProductGrid.skeleton(),
-            ProductListLoaded() => Column(
+      // Horizontal-only: keep the grid clear of the landscape notch; the AppBar
+      // already handles the top inset.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: BlocBuilder<ProductListBloc, ProductListState>(
+          builder: (context, state) {
+            return switch (state) {
+              ProductListLoading() => const ProductGrid.skeleton(),
+              ProductListLoaded() => Column(
                 children: [
                   // A new search keeps the previous grid on screen and shows a
                   // thin loader here, rather than flashing a full skeleton.
@@ -126,27 +166,29 @@ class _ProductListViewState extends State<_ProductListView> {
                   ),
                 ],
               ),
-            ProductListEmpty() => const EmptyView(
+              ProductListEmpty() => const EmptyView(
                 title: 'No products found',
                 message:
                     'There are no items in this category yet. '
                     'Try a different category.',
               ),
-            ProductListSearchEmpty(:final query) => EmptyView(
+              ProductListSearchEmpty(:final query) => EmptyView(
                 icon: Icons.search_off,
                 title: 'No results',
-                message: 'Nothing matches "$query". '
+                message:
+                    'Nothing matches "$query". '
                     'Try another keyword or check the spelling.',
                 buttonLabel: 'Clear search',
                 onAction: _clearSearch,
               ),
-            ProductListError(:final message) => ErrorView(
+              ProductListError(:final message) => ErrorView(
                 message: message,
                 onRetry: () =>
                     context.read<ProductListBloc>().add(const FetchProducts()),
               ),
-          };
-        },
+            };
+          },
+        ),
       ),
     );
   }
