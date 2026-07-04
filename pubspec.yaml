@@ -38,6 +38,9 @@ dependencies:
   equatable: ^2.0.8
   dio: ^5.10.0
   get_it: ^9.2.1
+  # Loading skeletons — the shimmer sweep over grey placeholders while data loads
+  # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
+  shimmer: ^3.0.0
 
 dev_dependencies:
   flutter_test:
