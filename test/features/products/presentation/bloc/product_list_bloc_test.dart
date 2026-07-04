@@ -250,5 +250,35 @@ void main() {
         ),
       ).called(1),
     );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'keeps existing results (isSearching) instead of flashing a skeleton',
+      setUp: () => when(() => searchProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
+      build: build,
+      // Already showing a list — a new search should not wipe to Loading.
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: true),
+      act: (bloc) => bloc.add(const SearchQueryChanged('mascara')),
+      wait: const Duration(milliseconds: 450),
+      expect: () => const [
+        // previous results stay, just flagged as searching...
+        ProductListLoaded([tProduct], hasReachedMax: true, isSearching: true),
+        // ...then swapped for the new results (no ProductListLoading between).
+        ProductListLoaded([tProduct], hasReachedMax: true, query: 'mascara'),
+      ],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'ignores a single-character query (below the min length)',
+      build: build,
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: true),
+      act: (bloc) => bloc.add(const SearchQueryChanged('m')),
+      wait: const Duration(milliseconds: 450),
+      expect: () => const <ProductListState>[],
+      verify: (_) {
+        verifyNever(() => searchProducts(any()));
+        verifyNever(() => getProducts(any()));
+      },
+    );
   });
 }
