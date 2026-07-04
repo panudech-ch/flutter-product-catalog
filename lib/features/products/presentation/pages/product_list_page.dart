@@ -25,8 +25,39 @@ class ProductListPage extends StatelessWidget {
   }
 }
 
-class _ProductListView extends StatelessWidget {
+class _ProductListView extends StatefulWidget {
   const _ProductListView();
+
+  @override
+  State<_ProductListView> createState() => _ProductListViewState();
+}
+
+class _ProductListViewState extends State<_ProductListView> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  // Ask for the next page once the user scrolls past 80% of the list. The bloc's
+  // droppable transformer + hasReachedMax guard make extra triggers harmless.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent * 0.8) {
+      context.read<ProductListBloc>().add(const LoadMore());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +67,11 @@ class _ProductListView extends StatelessWidget {
         builder: (context, state) {
           return switch (state) {
             ProductListLoading() => const ProductGrid.skeleton(),
-            ProductListLoaded(:final products) =>
-              ProductGrid(products: products),
+            ProductListLoaded() => ProductGrid(
+                products: state.products,
+                scrollController: _scrollController,
+                showFooterLoader: state.isLoadingMore,
+              ),
             ProductListEmpty() => const EmptyView(
                 title: 'No products found',
                 message:

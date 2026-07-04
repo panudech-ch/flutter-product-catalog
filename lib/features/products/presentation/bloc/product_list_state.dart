@@ -19,13 +19,36 @@ class ProductListLoading extends ProductListState {
 }
 
 /// Loaded with at least one product — the UI shows the grid.
+///
+/// Carries the paging cursor so LoadMore knows where to continue:
+/// [hasReachedMax] stops further fetches once every item is loaded, and
+/// [isLoadingMore] lets the UI show a footer loader while the next page is in
+/// flight (without leaving the Loaded state).
 class ProductListLoaded extends ProductListState {
-  const ProductListLoaded(this.products);
+  const ProductListLoaded(
+    this.products, {
+    required this.hasReachedMax,
+    this.isLoadingMore = false,
+  });
 
   final List<Product> products;
+  final bool hasReachedMax;
+  final bool isLoadingMore;
+
+  ProductListLoaded copyWith({
+    List<Product>? products,
+    bool? hasReachedMax,
+    bool? isLoadingMore,
+  }) {
+    return ProductListLoaded(
+      products ?? this.products,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    );
+  }
 
   @override
-  List<Object?> get props => [products];
+  List<Object?> get props => [products, hasReachedMax, isLoadingMore];
 }
 
 /// Loaded successfully but there are no products — the UI shows the empty view.

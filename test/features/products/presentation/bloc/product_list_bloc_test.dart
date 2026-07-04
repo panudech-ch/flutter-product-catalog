@@ -36,10 +36,15 @@ void main() {
     images: ['1.webp'],
   );
 
-  ProductsPage pageWith(List<Product> products) => ProductsPage(
+  ProductsPage pageWith(
+    List<Product> products, {
+    int? total,
+    int skip = 0,
+  }) =>
+      ProductsPage(
         products: products,
-        total: products.length,
-        skip: 0,
+        total: total ?? products.length,
+        skip: skip,
         limit: 20,
       );
 
@@ -58,7 +63,7 @@ void main() {
       act: (bloc) => bloc.add(const FetchProducts()),
       expect: () => const [
         ProductListLoading(),
-        ProductListLoaded([tProduct]),
+        ProductListLoaded([tProduct], hasReachedMax: true),
       ],
     );
 
@@ -104,9 +109,68 @@ void main() {
         ProductListLoading(),
         ProductListError('nope'),
         ProductListLoading(),
-        ProductListLoaded([tProduct]),
+        ProductListLoaded([tProduct], hasReachedMax: true),
       ],
       verify: (_) => verify(() => getProducts(any())).called(2),
+    );
+  });
+
+  group('LoadMore', () {
+    const tProduct2 = Product(
+      id: 2,
+      title: 'Second',
+      description: 'desc',
+      category: 'beauty',
+      price: 5,
+      discountPercentage: 0,
+      rating: 4,
+      stock: 10,
+      brand: 'Brand',
+      thumbnail: 'thumb.webp',
+      images: ['2.webp'],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'appends the next page and shows the footer loader in between',
+      setUp: () => when(() => getProducts(any())).thenAnswer(
+        // total 2, this page returns the 2nd item at skip 1 -> reaches max.
+        (_) async => Right(pageWith(const [tProduct2], total: 2, skip: 1)),
+      ),
+      // Seed a Loaded state with page 1 already loaded and more to come.
+      build: build,
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: false),
+      act: (bloc) => bloc.add(const LoadMore()),
+      expect: () => const [
+        ProductListLoaded([tProduct],
+            hasReachedMax: false, isLoadingMore: true),
+        ProductListLoaded([tProduct, tProduct2], hasReachedMax: true),
+      ],
+      verify: (_) => verify(
+        () => getProducts(const GetProductsParams(limit: 20, skip: 1)),
+      ).called(1),
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'does nothing once hasReachedMax is true',
+      build: build,
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: true),
+      act: (bloc) => bloc.add(const LoadMore()),
+      expect: () => const <ProductListState>[],
+      verify: (_) => verifyNever(() => getProducts(any())),
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'on error keeps the items and just drops the footer loader',
+      setUp: () => when(() => getProducts(any()))
+          .thenAnswer((_) async => const Left(ServerFailure('nope'))),
+      build: build,
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: false),
+      act: (bloc) => bloc.add(const LoadMore()),
+      expect: () => const [
+        ProductListLoaded([tProduct],
+            hasReachedMax: false, isLoadingMore: true),
+        ProductListLoaded([tProduct], hasReachedMax: false),
+      ],
     );
   });
 }

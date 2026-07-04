@@ -41,6 +41,9 @@ dependencies:
   # State management (design v2 locks Bloc). Gives Bloc/Cubit for logic and
   # BlocProvider/BlocBuilder to bind state to the UI.
   flutter_bloc: ^9.1.1
+  # Event transformers: droppable() ignores LoadMore events that arrive while a
+  # page is still loading (design v2 §05), so fast scrolling can't double-fetch.
+  bloc_concurrency: ^0.3.0
   # Loading skeletons — the shimmer sweep over grey placeholders while data loads
   # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
   shimmer: ^3.0.0
