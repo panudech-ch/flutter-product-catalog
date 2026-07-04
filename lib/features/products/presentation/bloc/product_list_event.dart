@@ -16,3 +16,9 @@ sealed class ProductListEvent extends Equatable {
 class FetchProducts extends ProductListEvent {
   const FetchProducts();
 }
+
+/// Load the next page and append it to the current list (infinite scroll).
+/// Ignored once every item is loaded, or while a page is already loading.
+class LoadMore extends ProductListEvent {
+  const LoadMore();
+}
