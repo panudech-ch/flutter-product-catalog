@@ -103,20 +103,53 @@ repo ใช้ **gitflow CLI มาตรฐานของเจ้าของ
 
 ---
 
-## 6. สถานะปัจจุบัน (อัปเดตเมื่อ setup เสร็จ)
+## 6. สถานะปัจจุบัน (อัปเดต 2026-07-04 — ระหว่าง Phase A)
 
-✅ **เสร็จแล้ว:**
-- Flutter 3.44.4 + FVM setup, git (main/develop), VS Code config
-- Postman collection, design review (v1+v2), scope decisions
-- `lib/` **ยังเป็น template ตั้งต้น** (แค่ `main.dart` counter app) — ยังไม่ได้ implement
+> **วิธีทำงานที่ตกลงกัน (สำคัญ):**
+> - **ไม่ทำ TDD** — เขียนโค้ดก่อน แล้ว test ตาม (test-after). test เฉพาะ layer ที่มีค่า
+>   (usecase/bloc/mapper/UI states) ไม่ test config (theme/สี)
+> - **บนลงล่าง (top-down):** ทำ foundation ระดับ global ให้เสร็จก่อน แล้วไล่ลง feature
+> - **1 branch = 1 เรื่อง** ชื่อสื่อความ, commit atomic เล่าเรื่องบนลงล่าง, merge `--no-ff`
+> - **อธิบาย why ของทุก pattern ก่อนลงมือ** (นี่คือ interview prep — เจ้าของต้องเข้าใจ ไม่ใช่แค่มีโค้ด)
 
-⏭️ **ยังไม่ได้ทำ (Phase 1 เป็นต้นไป):**
-- Phase 1 Foundation: packages, theme+fonts, folder structure, Dio client, models(freezed), repository
-- Phase 2 Data: models + repository (6 endpoints)
-- Phase 3 Features: Product List, Pagination, Search, Category filter, Product Detail
-- Phase 4 States: Loading/Error/Empty ทุกหน้า
-- Phase 5 Bonus: Pull-to-refresh, Wishlist, Cart, Animation, Unit/Widget test
-- Phase 6 Finalize: README (+screenshots, design link), clean git
+### แผนงาน (Phase A → F)
+```
+PHASE A — Core foundation (global)
+  ✅ A1  Error handling      (failures/exceptions/mapper)  — merged
+  ✅ A2  Network             (ApiConstants + DioClient)     — merged
+  ✅ A3  DI setup            (get_it, register Dio)         — merged
+  ⏭️ A4  Shared widgets      (ErrorView/EmptyView/ShimmerBox) — 3 states, requirement 10 คะแนน
+PHASE B — Products core (data flow)
+  ⏭️ B1  Domain   (Product entity, ProductRepository interface, GetProducts usecase)
+  ⏭️ B2  Data     (ProductModel, RemoteDataSource, RepositoryImpl)
+PHASE C — Product List (เห็นบนจอครั้งแรก)
+  ⏭️ C1  ProductListBloc (states/events)     — bloc_test
+  ⏭️ C2  ProductListPage + ProductCard + grid + 3 states  — widget test
+  ⏭️ C3  Pagination (LoadMore + infinite scroll)
+PHASE D — Features:  Search (debounce) · Category filter · Product Detail (+Hero)
+PHASE E — Bonus:     Wishlist (persist) · Cart (เบา) · Pull-refresh + Animation · Splash
+PHASE F — Finalize:  README (+screenshots, design link) · cleanup (ลบ theme_preview) · git review
+```
+
+### ✅ เสร็จแล้ว (merged เข้า develop)
+- **Setup/docs:** FVM 3.44.4, git (main/develop), VS Code, Postman, design review (v1+v2)
+- **Foundation (design system):** `lib/core/theme/` — colors/spacing/typography/theme + fonts
+  (Plus Jakarta Sans + JetBrains Mono, bundled) + app shell (`app.dart`, `main.dart`) +
+  `theme_preview_page.dart` (ชั่วคราว — **ต้องลบตอน Phase F**)
+- **A1 Error handling:** `lib/core/error/` — sealed `Failure`, `Exception`, `ExceptionMapper`
+- **A2 Network:** `lib/core/constants/api_constants.dart`, `lib/core/network/dio_client.dart`
+- **A3 DI:** `lib/core/di/injection.dart` (get_it, register Dio; `_registerCore()` + hook สำหรับ feature)
+- **Tests:** 16 ผ่าน (error mapper, failures, dio config, DI, app renders)
+- lint บังคับ `always_use_package_imports` (ใช้ `package:` import ทั้งโปรเจกต์)
+
+### ⏭️ กำลังจะทำต่อ
+- **A4 Shared widgets** (ตัวถัดไป) → จบ A4 = Phase A ครบ → ขึ้น Phase B
+
+### 🌿 Branch ที่เก็บไว้ (ยังไม่ลบ)
+- `feature/get-products-vertical-slice` — **POC เดิม** มีโค้ด products domain/data + test
+  ที่ดี (freezed ไม่ใช้ — parse JSON เอง, defensive). **จะเอามาจัดลำดับใหม่ตอน Phase B**
+  (rename/แยกเป็น products-domain → products-data) ไม่ merge ทั้งก้อน
+- `feature/app-foundation`, `feature/core-*` — เก็บไว้เฉย ๆ (merged แล้ว ลบได้ทีหลัง)
 
 ---
 
