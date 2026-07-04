@@ -1,21 +1,46 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:product_category/app.dart';
+import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/theme/app_colors.dart';
+import 'package:product_category/features/products/domain/entities/products_page.dart';
+import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
+
+class MockGetProducts extends Mock implements GetProducts {}
 
 void main() {
-  testWidgets('app boots with the light theme and renders the shell',
+  setUpAll(
+    () => registerFallbackValue(const GetProductsParams(limit: 20, skip: 0)),
+  );
+
+  setUp(() {
+    // Register a ProductListBloc backed by a mock use case, so booting the app
+    // (whose home is ProductListPage) doesn't hit the network.
+    final getProducts = MockGetProducts();
+    when(() => getProducts(any())).thenAnswer(
+      (_) async => const Right(
+        ProductsPage(products: [], total: 0, skip: 0, limit: 20),
+      ),
+    );
+    sl.registerFactory<ProductListBloc>(() => ProductListBloc(getProducts));
+  });
+
+  tearDown(() => sl.reset());
+
+  testWidgets('app boots with the light theme and shows the list screen',
       (tester) async {
     await tester.pumpWidget(const ProductCatalogApp());
 
     // MaterialApp is present and using our theme (primary color wired through).
-    final materialApp =
-        tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.theme, isNotNull);
     expect(materialApp.theme!.colorScheme.primary, AppColors.primary);
 
-    // The shell actually rendered something themed.
+    // The product list screen rendered its app bar.
     expect(find.byType(Scaffold), findsOneWidget);
-    expect(find.text('Add to Cart'), findsOneWidget);
+    expect(find.text('Discover'), findsOneWidget);
   });
 }
