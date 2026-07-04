@@ -34,6 +34,7 @@ class _ProductListView extends StatefulWidget {
 
 class _ProductListViewState extends State<_ProductListView> {
   final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -46,7 +47,21 @@ class _ProductListViewState extends State<_ProductListView> {
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    // The bloc debounces; here we just forward each change and toggle the
+    // clear button. setState keeps the suffix icon in sync with the text.
+    setState(() {});
+    context.read<ProductListBloc>().add(SearchQueryChanged(query));
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    context.read<ProductListBloc>().add(const SearchQueryChanged(''));
+    setState(() {});
   }
 
   // Ask for the next page once the user scrolls past 80% of the list. The bloc's
@@ -62,7 +77,32 @@ class _ProductListViewState extends State<_ProductListView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Discover')),
+      appBar: AppBar(
+        title: const Text('Discover'),
+        // Search stays pinned below the title (persistent chrome, design §04),
+        // so it survives content swaps between loaded/empty/error.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search products…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: _clearSearch,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
       body: BlocBuilder<ProductListBloc, ProductListState>(
         builder: (context, state) {
           return switch (state) {
@@ -77,6 +117,14 @@ class _ProductListViewState extends State<_ProductListView> {
                 message:
                     'There are no items in this category yet. '
                     'Try a different category.',
+              ),
+            ProductListSearchEmpty(:final query) => EmptyView(
+                icon: Icons.search_off,
+                title: 'No results',
+                message: 'Nothing matches "$query". '
+                    'Try another keyword or check the spelling.',
+                buttonLabel: 'Clear search',
+                onAction: _clearSearch,
               ),
             ProductListError(:final message) => ErrorView(
                 message: message,

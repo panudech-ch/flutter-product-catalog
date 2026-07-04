@@ -6,21 +6,31 @@ import 'package:product_category/core/error/failures.dart';
 import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/domain/entities/products_page.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
-/// Mock of the use case. The bloc depends on [GetProducts] (a domain type), so
-/// we substitute this and assert the exact states emitted — no network.
+/// Mocks of the use cases. The bloc depends on these domain types, so we
+/// substitute them and assert the exact states emitted — no network.
 class MockGetProducts extends Mock implements GetProducts {}
+
+class MockSearchProducts extends Mock implements SearchProducts {}
 
 void main() {
   late MockGetProducts getProducts;
+  late MockSearchProducts searchProducts;
 
   setUpAll(() {
-    // mocktail needs a fallback for the params type used with any().
+    // mocktail needs a fallback for the params types used with any().
     registerFallbackValue(const GetProductsParams(limit: 20, skip: 0));
+    registerFallbackValue(
+      const SearchProductsParams(query: '', limit: 20, skip: 0),
+    );
   });
 
-  setUp(() => getProducts = MockGetProducts());
+  setUp(() {
+    getProducts = MockGetProducts();
+    searchProducts = MockSearchProducts();
+  });
 
   const tProduct = Product(
     id: 1,
@@ -48,7 +58,7 @@ void main() {
         limit: 20,
       );
 
-  ProductListBloc build() => ProductListBloc(getProducts);
+  ProductListBloc build() => ProductListBloc(getProducts, searchProducts);
 
   test('initial state is ProductListLoading', () {
     expect(build().state, const ProductListLoading());
@@ -171,6 +181,74 @@ void main() {
             hasReachedMax: false, isLoadingMore: true),
         ProductListLoaded([tProduct], hasReachedMax: false),
       ],
+    );
+  });
+
+  group('SearchQueryChanged', () {
+    blocTest<ProductListBloc, ProductListState>(
+      'emits [Loading, Loaded(query)] when the search returns results',
+      setUp: () => when(() => searchProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
+      build: build,
+      act: (bloc) => bloc.add(const SearchQueryChanged('mascara')),
+      // debounce 400ms before the request fires.
+      wait: const Duration(milliseconds: 450),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListLoaded([tProduct], hasReachedMax: true, query: 'mascara'),
+      ],
+      verify: (_) => verify(
+        () => searchProducts(
+          const SearchProductsParams(query: 'mascara', limit: 20, skip: 0),
+        ),
+      ).called(1),
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'emits SearchEmpty (not Empty) when the search returns nothing',
+      setUp: () => when(() => searchProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const []))),
+      build: build,
+      act: (bloc) => bloc.add(const SearchQueryChanged('zzz')),
+      wait: const Duration(milliseconds: 450),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListSearchEmpty('zzz'),
+      ],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'a blank query returns to the full product list (uses getProducts)',
+      setUp: () => when(() => getProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
+      build: build,
+      act: (bloc) => bloc.add(const SearchQueryChanged('   ')),
+      wait: const Duration(milliseconds: 450),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListLoaded([tProduct], hasReachedMax: true),
+      ],
+      verify: (_) {
+        verify(() => getProducts(any())).called(1);
+        verifyNever(() => searchProducts(any()));
+      },
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'debounces: rapid queries fire only the last search',
+      setUp: () => when(() => searchProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
+      build: build,
+      act: (bloc) => bloc
+        ..add(const SearchQueryChanged('m'))
+        ..add(const SearchQueryChanged('ma'))
+        ..add(const SearchQueryChanged('mascara')),
+      wait: const Duration(milliseconds: 450),
+      verify: (_) => verify(
+        () => searchProducts(
+          const SearchProductsParams(query: 'mascara', limit: 20, skip: 0),
+        ),
+      ).called(1),
     );
   });
 }

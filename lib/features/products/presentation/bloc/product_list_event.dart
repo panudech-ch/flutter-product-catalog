@@ -22,3 +22,14 @@ class FetchProducts extends ProductListEvent {
 class LoadMore extends ProductListEvent {
   const LoadMore();
 }
+
+/// The search query changed. An empty/blank query returns to the full product
+/// list. Debounced in the bloc so typing doesn't fire a request per keystroke.
+class SearchQueryChanged extends ProductListEvent {
+  const SearchQueryChanged(this.query);
+
+  final String query;
+
+  @override
+  List<Object?> get props => [query];
+}

@@ -44,6 +44,9 @@ dependencies:
   # Event transformers: droppable() ignores LoadMore events that arrive while a
   # page is still loading (design v2 §05), so fast scrolling can't double-fetch.
   bloc_concurrency: ^0.3.0
+  # Stream.debounce() for the search event transformer (bloc's standard debounce
+  # recipe) — collapses a burst of keystrokes into one request.
+  stream_transform: ^2.1.1
   # Loading skeletons — the shimmer sweep over grey placeholders while data loads
   # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
   shimmer: ^3.0.0

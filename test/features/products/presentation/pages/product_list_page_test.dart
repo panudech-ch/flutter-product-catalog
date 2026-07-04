@@ -49,6 +49,12 @@ void main() {
                     title: 'No products found',
                     message: 'msg',
                   ),
+                ProductListSearchEmpty(:final query) => EmptyView(
+                    title: 'No results',
+                    message: 'Nothing matches "$query".',
+                    buttonLabel: 'Clear search',
+                    onAction: () {},
+                  ),
                 ProductListError(:final message) =>
                   ErrorView(message: message, onRetry: () {}),
               },
@@ -72,5 +78,15 @@ void main() {
     expect(find.byType(ErrorView), findsOneWidget);
     expect(find.text('boom'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
+  });
+
+  testWidgets('SearchEmpty shows the query and a clear-search action',
+      (tester) async {
+    await pumpState(tester, const ProductListSearchEmpty('zzz'));
+
+    expect(find.byType(EmptyView), findsOneWidget);
+    expect(find.text('No results'), findsOneWidget);
+    expect(find.textContaining('zzz'), findsOneWidget);
+    expect(find.text('Clear search'), findsOneWidget);
   });
 }

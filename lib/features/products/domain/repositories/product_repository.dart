@@ -15,4 +15,11 @@ abstract class ProductRepository {
     required int limit,
     required int skip,
   });
+
+  /// Searches products matching [query], paginated like [getProducts].
+  Future<Either<Failure, ProductsPage>> searchProducts({
+    required String query,
+    required int limit,
+    required int skip,
+  });
 }
