@@ -120,7 +120,7 @@ PHASE A — Core foundation (global)
   ✅ A3  DI setup            (get_it, register Dio)         — merged
   ✅ A4  Shared widgets      (ErrorView/EmptyView/ShimmerBox) — merged (Phase A ครบ)
 PHASE B — Products core (data flow)
-  ⏭️ B1  Domain   (Product entity, ProductRepository interface, GetProducts usecase)
+  ✅ B1  Domain   (Product entity, ProductRepository interface, GetProducts usecase) — merged
   ⏭️ B2  Data     (ProductModel, RemoteDataSource, RepositoryImpl)
 PHASE C — Product List (เห็นบนจอครั้งแรก)
   ⏭️ C1  ProductListBloc (states/events)     — bloc_test
@@ -142,17 +142,23 @@ PHASE F — Finalize:  README (+screenshots, design link) · cleanup (ลบ the
 - **A4 Shared widgets:** `lib/core/widgets/` — `ErrorView` (retry), `EmptyView` (action ปุ่ม optional),
   `ShimmerBox` (อิฐ skeleton, ห่อ package `shimmer`) · copy default ตาม copy spec §8 ·
   skeleton grid/detail จริงประกอบตอน Phase C · เพิ่ม dep `shimmer: ^3.0.0`
-- **Tests:** 24 ผ่าน (error mapper, failures, dio config, DI, app renders, +ErrorView/EmptyView/ShimmerBox)
+- **B1 Domain:** `lib/features/products/domain/` — `Product` entity (+rules discountedPrice/hasDiscount),
+  `ProductsPage` (hasReachedMax จาก total จริง), `ProductRepository` (abstract, คืน `Either<Failure,_>`),
+  `GetProducts` usecase + `lib/core/usecase/usecase.dart` (UseCase base) · reuse โค้ดดีจาก POC (domain เท่านั้น) ·
+  เพิ่ม dev dep `mocktail`
+- **Tests:** 27 ผ่าน (+ get_products: success/failure/param-passing)
 - lint บังคับ `always_use_package_imports` (ใช้ `package:` import ทั้งโปรเจกต์)
 
-### ⏭️ กำลังจะทำต่อ — **Phase B** (Products core)
-- **B1 Domain** (ตัวถัดไป): Product entity + ProductRepository interface + GetProducts usecase
-  → เอา POC เดิม (`feature/get-products-vertical-slice`) มาจัดลำดับใหม่
+### ⏭️ กำลังจะทำต่อ — **B2 Data** (ตัวถัดไป)
+- `ProductModel`/`ProductsPageModel` (parse JSON เอง — defensive, ไม่ใช้ freezed), `RemoteDataSource` (Dio),
+  `RepositoryImpl` (map exception → Failure) → register ใน DI (`_registerProducts`)
+- โค้ด data มีใน POC `feature/get-products-vertical-slice` แล้ว — เอามาจัดต่อแบบเดียวกับ B1
 
 ### 🌿 Branch ที่เก็บไว้ (ยังไม่ลบ)
 - `feature/get-products-vertical-slice` — **POC เดิม** มีโค้ด products domain/data + test
-  ที่ดี (freezed ไม่ใช้ — parse JSON เอง, defensive). **จะเอามาจัดลำดับใหม่ตอน Phase B**
-  (rename/แยกเป็น products-domain → products-data) ไม่ merge ทั้งก้อน
+  ที่ดี (freezed ไม่ใช้ — parse JSON เอง, defensive). **domain เอาไปใช้ใน B1 แล้ว** ✅ ·
+  เหลือ **data layer** (`ProductModel`/datasource/repo impl + model test) รอเอาไปใช้ใน **B2** ·
+  ไม่ merge ทั้งก้อน (POC ตัดจากก่อน foundation)
 - `feature/app-foundation`, `feature/core-*` — เก็บไว้เฉย ๆ (merged แล้ว ลบได้ทีหลัง)
 
 ---
