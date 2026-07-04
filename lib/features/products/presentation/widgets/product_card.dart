@@ -23,30 +23,30 @@ class ProductCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        // In the masonry grid the card sizes to its content, so the column is
+        // as tall as it needs to be — a one-line title gives a shorter card.
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _image(),
-            // The image is fixed 1:1; the text block takes the remaining height.
-            // Expanded lets it absorb small height differences so the card never
-            // overflows even if the tile is a little shorter than ideal.
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      product.title,
-                      style: AppTypography.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    _RatingStock(product: product),
-                    _Price(product: product),
-                  ],
-                ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.title,
+                    style: AppTypography.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _RatingStock(product: product),
+                  const SizedBox(height: AppSpacing.sm),
+                  _Price(product: product),
+                ],
               ),
             ),
           ],
@@ -131,10 +131,14 @@ class _RatingStock extends StatelessWidget {
           ' · ',
           style: AppTypography.caption.copyWith(color: AppColors.muted),
         ),
-        Text(
-          lowStock ? 'Low Stock' : 'In Stock',
-          style: AppTypography.caption.copyWith(
-            color: lowStock ? AppColors.lowStock : AppColors.inStock,
+        Flexible(
+          child: Text(
+            lowStock ? 'Low Stock' : 'In Stock',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.caption.copyWith(
+              color: lowStock ? AppColors.lowStock : AppColors.inStock,
+            ),
           ),
         ),
       ],
@@ -163,16 +167,23 @@ class _Price extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        // The discounted price is the one that matters — keep it fully visible.
         Text(
           '\$${product.discountedPrice.toStringAsFixed(2)}',
           style: priceStyle.copyWith(color: AppColors.sale),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          '\$${product.price.toStringAsFixed(2)}',
-          style: AppTypography.caption.copyWith(
-            decoration: TextDecoration.lineThrough,
-            color: AppColors.muted,
+        // The struck-through original is secondary: let it shrink/ellipsize on a
+        // narrow tile instead of overflowing the row.
+        Flexible(
+          child: Text(
+            '\$${product.price.toStringAsFixed(2)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.caption.copyWith(
+              decoration: TextDecoration.lineThrough,
+              color: AppColors.muted,
+            ),
           ),
         ),
       ],

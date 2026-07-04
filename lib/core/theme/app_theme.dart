@@ -75,6 +75,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.white,
         selectedColor: AppColors.primary,
+        checkmarkColor: AppColors.white,
         side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.chip),

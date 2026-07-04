@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:product_category/core/theme/app_spacing.dart';
 import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/presentation/widgets/product_card.dart';
 import 'package:product_category/features/products/presentation/widgets/product_card_skeleton.dart';
 
-/// Responsive grid of product cards.
+/// Responsive masonry grid of product cards.
 ///
-/// Column count adapts to width (CLAUDE.md defaults, confirmed by design v3 §09:
-/// 2 on phones, 3 >600dp, 4 >900dp) so the layout works on phones and tablets.
-/// The same grid geometry backs both the real cards and the loading skeleton
-/// ([ProductGrid.skeleton]) so the two line up exactly.
+/// Column count adapts to width (CLAUDE.md defaults, confirmed by design v4 §09:
+/// 2 on phones, 3 >600dp, 4 >900dp). Uses a masonry (staggered) grid so each
+/// card sizes to its own content — a one-line title gets a shorter card than a
+/// two-line one — instead of every tile being padded to a fixed height.
 ///
 /// Built on a [CustomScrollView] so a full-width footer loader can sit below the
 /// grid (spanning all columns) during pagination.
@@ -56,35 +57,27 @@ class ProductGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = columnsFor(constraints.maxWidth);
-        final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: AppSpacing.md,
-          crossAxisSpacing: AppSpacing.md,
-          // Square image + a text block (title up to 2 lines, rating, price)
-          // below it. Enough height so the card never overflows when narrow.
-          childAspectRatio: 0.58,
-        );
 
         return CustomScrollView(
           controller: scrollController,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              sliver: SliverGrid(
-                gridDelegate: gridDelegate,
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (isSkeleton) return const ProductCardSkeleton();
-                    final product = products[index];
-                    return ProductCard(
-                      product: product,
-                      onTap: onTapProduct == null
-                          ? null
-                          : () => onTapProduct!(product),
-                    );
-                  },
-                  childCount: itemCount,
-                ),
+              sliver: SliverMasonryGrid.count(
+                crossAxisCount: columns,
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                childCount: itemCount,
+                itemBuilder: (context, index) {
+                  if (isSkeleton) return const ProductCardSkeleton();
+                  final product = products[index];
+                  return ProductCard(
+                    product: product,
+                    onTap: onTapProduct == null
+                        ? null
+                        : () => onTapProduct!(product),
+                  );
+                },
               ),
             ),
             if (showFooterLoader)

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'package:product_category/core/constants/api_constants.dart';
 import 'package:product_category/core/error/exceptions.dart';
+import 'package:product_category/features/products/data/models/category_model.dart';
 import 'package:product_category/features/products/data/models/product_model.dart';
 import 'package:product_category/features/products/data/models/products_page_model.dart';
 
@@ -18,6 +19,14 @@ abstract class ProductRemoteDataSource {
     required int limit,
     required int skip,
   });
+
+  Future<ProductsPageModel> getProductsByCategory({
+    required String slug,
+    required int limit,
+    required int skip,
+  });
+
+  Future<List<CategoryModel>> getCategories();
 }
 
 class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
@@ -52,6 +61,37 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         ApiConstants.qSkip: skip,
       },
     );
+  }
+
+  @override
+  Future<ProductsPageModel> getProductsByCategory({
+    required String slug,
+    required int limit,
+    required int skip,
+  }) {
+    // Same paginated envelope again — only the path (slug) and params differ.
+    return _getPage(
+      ApiConstants.productsByCategory(slug),
+      {ApiConstants.qLimit: limit, ApiConstants.qSkip: skip},
+    );
+  }
+
+  @override
+  Future<List<CategoryModel>> getCategories() async {
+    try {
+      final response =
+          await _dio.get<List<dynamic>>(ApiConstants.categories);
+      final data = response.data;
+      if (data == null) {
+        throw const ServerException('Empty response from server');
+      }
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(CategoryModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw AppException.fromDio(e);
+    }
   }
 
   /// Shared GET + parse for the paginated product envelope. One place owns the

@@ -5,8 +5,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:product_category/app.dart';
 import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/theme/app_colors.dart';
+import 'package:product_category/core/usecase/usecase.dart';
+import 'package:product_category/features/products/domain/entities/category.dart';
 import 'package:product_category/features/products/domain/entities/products_page.dart';
+import 'package:product_category/features/products/domain/usecases/get_categories.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/domain/usecases/get_products_by_category.dart';
 import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
@@ -14,10 +18,16 @@ class MockGetProducts extends Mock implements GetProducts {}
 
 class MockSearchProducts extends Mock implements SearchProducts {}
 
+class MockGetProductsByCategory extends Mock
+    implements GetProductsByCategory {}
+
+class MockGetCategories extends Mock implements GetCategories {}
+
 void main() {
-  setUpAll(
-    () => registerFallbackValue(const GetProductsParams(limit: 20, skip: 0)),
-  );
+  setUpAll(() {
+    registerFallbackValue(const GetProductsParams(limit: 20, skip: 0));
+    registerFallbackValue(const NoParams());
+  });
 
   setUp(() {
     // Register a ProductListBloc backed by mock use cases, so booting the app
@@ -28,8 +38,16 @@ void main() {
         ProductsPage(products: [], total: 0, skip: 0, limit: 20),
       ),
     );
+    final getCategories = MockGetCategories();
+    when(() => getCategories(any()))
+        .thenAnswer((_) async => const Right(<Category>[]));
     sl.registerFactory<ProductListBloc>(
-      () => ProductListBloc(getProducts, MockSearchProducts()),
+      () => ProductListBloc(
+        getProducts,
+        MockSearchProducts(),
+        MockGetProductsByCategory(),
+        getCategories,
+      ),
     );
   });
 
