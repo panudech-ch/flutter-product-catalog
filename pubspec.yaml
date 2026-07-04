@@ -44,6 +44,9 @@ dependencies:
   # Loading skeletons — the shimmer sweep over grey placeholders while data loads
   # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
   shimmer: ^3.0.0
+  # Product images: fetch once, cache to disk, and show a placeholder/fallback
+  # while loading or on failure (design uses real DummyJSON images; also a bonus).
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:
