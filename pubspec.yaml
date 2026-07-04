@@ -38,6 +38,9 @@ dependencies:
   equatable: ^2.0.8
   dio: ^5.10.0
   get_it: ^9.2.1
+  # State management (design v2 locks Bloc). Gives Bloc/Cubit for logic and
+  # BlocProvider/BlocBuilder to bind state to the UI.
+  flutter_bloc: ^9.1.1
   # Loading skeletons — the shimmer sweep over grey placeholders while data loads
   # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
   shimmer: ^3.0.0
@@ -56,6 +59,10 @@ dev_dependencies:
   # Mocking for unit tests — lets us substitute a fake ProductRepository so use
   # cases/blocs are tested in isolation, with no Dio or network.
   mocktail: ^1.0.5
+
+  # Bloc testing helper — the blocTest() harness (arrange, act, assert the exact
+  # sequence of emitted states).
+  bloc_test: ^10.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
