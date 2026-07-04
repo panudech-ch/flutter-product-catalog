@@ -118,7 +118,7 @@ PHASE A — Core foundation (global)
   ✅ A1  Error handling      (failures/exceptions/mapper)  — merged
   ✅ A2  Network             (ApiConstants + DioClient)     — merged
   ✅ A3  DI setup            (get_it, register Dio)         — merged
-  ⏭️ A4  Shared widgets      (ErrorView/EmptyView/ShimmerBox) — 3 states, requirement 10 คะแนน
+  ✅ A4  Shared widgets      (ErrorView/EmptyView/ShimmerBox) — merged (Phase A ครบ)
 PHASE B — Products core (data flow)
   ⏭️ B1  Domain   (Product entity, ProductRepository interface, GetProducts usecase)
   ⏭️ B2  Data     (ProductModel, RemoteDataSource, RepositoryImpl)
@@ -139,11 +139,15 @@ PHASE F — Finalize:  README (+screenshots, design link) · cleanup (ลบ the
 - **A1 Error handling:** `lib/core/error/` — sealed `Failure`, `Exception`, `ExceptionMapper`
 - **A2 Network:** `lib/core/constants/api_constants.dart`, `lib/core/network/dio_client.dart`
 - **A3 DI:** `lib/core/di/injection.dart` (get_it, register Dio; `_registerCore()` + hook สำหรับ feature)
-- **Tests:** 16 ผ่าน (error mapper, failures, dio config, DI, app renders)
+- **A4 Shared widgets:** `lib/core/widgets/` — `ErrorView` (retry), `EmptyView` (action ปุ่ม optional),
+  `ShimmerBox` (อิฐ skeleton, ห่อ package `shimmer`) · copy default ตาม copy spec §8 ·
+  skeleton grid/detail จริงประกอบตอน Phase C · เพิ่ม dep `shimmer: ^3.0.0`
+- **Tests:** 24 ผ่าน (error mapper, failures, dio config, DI, app renders, +ErrorView/EmptyView/ShimmerBox)
 - lint บังคับ `always_use_package_imports` (ใช้ `package:` import ทั้งโปรเจกต์)
 
-### ⏭️ กำลังจะทำต่อ
-- **A4 Shared widgets** (ตัวถัดไป) → จบ A4 = Phase A ครบ → ขึ้น Phase B
+### ⏭️ กำลังจะทำต่อ — **Phase B** (Products core)
+- **B1 Domain** (ตัวถัดไป): Product entity + ProductRepository interface + GetProducts usecase
+  → เอา POC เดิม (`feature/get-products-vertical-slice`) มาจัดลำดับใหม่
 
 ### 🌿 Branch ที่เก็บไว้ (ยังไม่ลบ)
 - `feature/get-products-vertical-slice` — **POC เดิม** มีโค้ด products domain/data + test
