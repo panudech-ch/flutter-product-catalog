@@ -39,14 +39,10 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
       }
       return ProductsPageModel.fromJson(data, ProductModel.fromJson);
     } on DioException catch (e) {
-      // Distinguish "no connection" from "server said no" so the repository can
-      // map to the right Failure.
-      if (e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout) {
-        throw const NetworkException();
-      }
-      throw ServerException(e.message ?? 'Server error');
+      // Turn Dio's error into one of our exceptions here, so Dio never leaks
+      // above the data layer. The network-vs-server decision lives in the
+      // factory (exceptions.dart), not inline.
+      throw AppException.fromDio(e);
     }
   }
 }

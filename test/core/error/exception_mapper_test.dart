@@ -1,12 +1,9 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:product_category/core/error/exception_mapper.dart';
 import 'package:product_category/core/error/exceptions.dart';
 import 'package:product_category/core/error/failures.dart';
 
 void main() {
-  final requestOptions = RequestOptions(path: '/products');
-
   group('ExceptionMapper.map — from our own exceptions', () {
     test('NetworkException -> NetworkFailure (keeps message)', () {
       final result = ExceptionMapper.map(const NetworkException('offline'));
@@ -21,34 +18,9 @@ void main() {
     });
   });
 
-  group('ExceptionMapper.map — from DioException', () {
-    test('connectionError -> NetworkFailure', () {
-      final dioError = DioException(
-        requestOptions: requestOptions,
-        type: DioExceptionType.connectionError,
-      );
-      expect(ExceptionMapper.map(dioError), isA<NetworkFailure>());
-    });
-
-    test('receiveTimeout -> NetworkFailure', () {
-      final dioError = DioException(
-        requestOptions: requestOptions,
-        type: DioExceptionType.receiveTimeout,
-      );
-      expect(ExceptionMapper.map(dioError), isA<NetworkFailure>());
-    });
-
-    test('badResponse (e.g. 500) -> ServerFailure', () {
-      final dioError = DioException(
-        requestOptions: requestOptions,
-        type: DioExceptionType.badResponse,
-        response: Response(requestOptions: requestOptions, statusCode: 500),
-      );
-      expect(ExceptionMapper.map(dioError), isA<ServerFailure>());
-    });
-  });
-
   group('ExceptionMapper.map — fallback', () {
+    // The mapper only knows our own exception kinds. Dio is already translated
+    // to an AppException at the data source, so anything else is unexpected.
     test('unknown error -> UnexpectedFailure', () {
       expect(ExceptionMapper.map(Exception('???')), isA<UnexpectedFailure>());
       expect(ExceptionMapper.map('a raw string'), isA<UnexpectedFailure>());
