@@ -45,8 +45,10 @@ class ProductGrid extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: AppSpacing.md,
             crossAxisSpacing: AppSpacing.md,
-            // Taller than wide: square image + text block below it.
-            childAspectRatio: 0.62,
+            // Square image + a text block (title up to 2 lines, rating, price)
+            // below it. The ratio leaves enough height for that block so the
+            // card never overflows when the tile is narrow.
+            childAspectRatio: 0.58,
           ),
           itemCount: itemCount,
           itemBuilder: (context, index) {

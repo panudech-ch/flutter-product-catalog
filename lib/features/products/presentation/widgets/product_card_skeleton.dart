@@ -18,17 +18,20 @@ class ProductCardSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const AspectRatio(aspectRatio: 1, child: ShimmerBox(radius: 0)),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                ShimmerBox(height: 14, width: double.infinity),
-                SizedBox(height: AppSpacing.sm),
-                ShimmerBox(height: 12, width: 120),
-                SizedBox(height: AppSpacing.md),
-                ShimmerBox(height: 16, width: 80),
-              ],
+          // Mirror ProductCard: image fixed, text block in an Expanded so the
+          // skeleton has the same geometry and never overflows either.
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ShimmerBox(height: 14, width: double.infinity),
+                  ShimmerBox(height: 12, width: 120),
+                  ShimmerBox(height: 16, width: 80),
+                ],
+              ),
             ),
           ),
         ],

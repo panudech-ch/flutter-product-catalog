@@ -27,22 +27,26 @@ class ProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _image(),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.title,
-                    style: AppTypography.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  _RatingStock(product: product),
-                  const SizedBox(height: AppSpacing.sm),
-                  _Price(product: product),
-                ],
+            // The image is fixed 1:1; the text block takes the remaining height.
+            // Expanded lets it absorb small height differences so the card never
+            // overflows even if the tile is a little shorter than ideal.
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      product.title,
+                      style: AppTypography.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    _RatingStock(product: product),
+                    _Price(product: product),
+                  ],
+                ),
               ),
             ),
           ],
@@ -116,14 +120,19 @@ class _RatingStock extends StatelessWidget {
   Widget build(BuildContext context) {
     // Low stock is worth flagging; otherwise show the neutral in-stock color.
     final lowStock = product.stock <= 5;
+    // Rating and stock sit together on one line, left-aligned, split by a dot
+    // separator (design v3 §02: "⭐ 4.94 · Low Stock").
     return Row(
       children: [
         const Icon(Icons.star_rounded, size: 16, color: AppColors.rating),
         const SizedBox(width: AppSpacing.xs),
-        Text(product.rating.toStringAsFixed(1), style: AppTypography.caption),
-        const Spacer(),
+        Text(product.rating.toStringAsFixed(2), style: AppTypography.caption),
         Text(
-          lowStock ? 'Low stock' : 'In stock',
+          ' · ',
+          style: AppTypography.caption.copyWith(color: AppColors.muted),
+        ),
+        Text(
+          lowStock ? 'Low Stock' : 'In Stock',
           style: AppTypography.caption.copyWith(
             color: lowStock ? AppColors.lowStock : AppColors.inStock,
           ),
