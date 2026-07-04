@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:product_category/core/network/dio_client.dart';
+import 'package:product_category/features/products/data/datasources/product_remote_data_source.dart';
+import 'package:product_category/features/products/data/repositories/product_repository_impl.dart';
+import 'package:product_category/features/products/domain/repositories/product_repository.dart';
+import 'package:product_category/features/products/domain/usecases/get_products.dart';
 
 /// Service locator — the one place that constructs the whole dependency graph.
 ///
@@ -14,11 +18,28 @@ final GetIt sl = GetIt.instance;
 
 Future<void> configureDependencies() async {
   _registerCore();
-  // Feature registrations go here as they are built, e.g.:
-  // _registerProducts(sl);
+  _registerProducts();
 }
 
 /// Cross-cutting singletons every feature relies on.
 void _registerCore() {
   sl.registerLazySingleton<Dio>(DioClient.create);
+}
+
+/// Products feature graph: data source → repository → use case.
+///
+/// Each layer is registered against its abstract type but built from the impl,
+/// so callers depend on the contract (and tests can register a mock instead).
+/// The chain is wired bottom-up: the repository resolves the data source, the
+/// use case resolves the repository — all from [sl].
+void _registerProducts() {
+  sl.registerLazySingleton<ProductRemoteDataSource>(
+    () => ProductRemoteDataSourceImpl(sl<Dio>()),
+  );
+  sl.registerLazySingleton<ProductRepository>(
+    () => ProductRepositoryImpl(sl<ProductRemoteDataSource>()),
+  );
+  sl.registerLazySingleton<GetProducts>(
+    () => GetProducts(sl<ProductRepository>()),
+  );
 }
