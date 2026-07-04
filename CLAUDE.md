@@ -1,0 +1,136 @@
+# CLAUDE.md
+
+คู่มือ context สำหรับ Claude Code — อ่านก่อนเริ่มงานทุกครั้ง เพื่อให้เข้าใจโปรเจกต์ตรงกันแม้ session ใหม่
+
+> ภาษาสื่อสารกับเจ้าของโปรเจกต์: **ภาษาไทย** · โค้ด/commit/UI copy: **ภาษาอังกฤษ**
+
+---
+
+## 1. โปรเจกต์นี้คืออะไร
+
+**Flutter Coding Assignment — Product Catalog Application**
+
+Mobile app แสดงรายการสินค้า ดึงข้อมูลจาก DummyJSON API รองรับค้นหา, กรองหมวดหมู่,
+ดูรายละเอียด, pagination พร้อม loading/error/empty states ครบ
+
+- โจทย์ต้นฉบับ: assignment PDF (ดู requirement ด้านล่าง)
+- Design ล่าสุด: [`docs/design/Product-Catalog-UI-v2.pdf`](docs/design/Product-Catalog-UI-v2.pdf)
+- เอกสารประเมิน design: [`docs/design/UI_FEASIBILITY_REVIEW.md`](docs/design/UI_FEASIBILITY_REVIEW.md)
+- Postman: [`postman/DummyJSON_Products.postman_collection.json`](postman/DummyJSON_Products.postman_collection.json)
+
+### เกณฑ์ให้คะแนน (รวม 100)
+UI/UX 20 · API Integration 20 · State Management 15 · Logic & Data Flow 15 ·
+Code Structure 15 · Error/Loading/Empty State 10 · README/Git History 5
+
+---
+
+## 2. Tech Stack & การตัดสินใจสำคัญ (LOCKED — อย่าเปลี่ยนโดยไม่ถาม)
+
+| เรื่อง | ค่าที่ตัดสินแล้ว | หมายเหตุ |
+|---|---|---|
+| Flutter | **3.44.4** ผ่าน **FVM** (pin ใน `.fvmrc`) | ใช้ `fvm flutter ...` เสมอ |
+| State Management | **Bloc** (flutter_bloc) | เจ้าของเลือก Bloc (ไม่ใช่ Riverpod) |
+| Networking | **Dio** | |
+| Model | **freezed** + json_serializable | |
+| Locale | **English only** | โจทย์ไม่ได้ขอภาษาไทย · API เป็น eng · **อย่าทำ i18n ไทย** |
+| Wishlist | **ทำจริง** — `FavoritesCubit<Set<int>>` + persist `shared_preferences` | bonus ไม่ใช่ core FR |
+| Cart | **เบา** — SnackBar + badge, `CartCubit`, **ไม่ persist**, ไม่มี checkout | bonus ไม่ใช่ core FR |
+| Loading UI | shimmer (skeleton) | |
+| Images | cached_network_image | |
+
+### Package ที่จะใช้ (ตรวจแล้วมีบน pub.dev)
+`flutter_bloc` `bloc_concurrency` `dio` `freezed`/`freezed_annotation`
+`json_serializable`/`json_annotation` `cached_network_image` `shimmer` `equatable`
+`get_it`(optional) `shared_preferences` · dev: `bloc_test` `mocktail`
+
+### Layout defaults (dev เลือกเอง — design ไม่ได้ระบุตัวเลข)
+ProductCard: รูป 1:1, padding 12, radius 16, gap 12 ·
+Grid columns: มือถือ 2 · >600dp 3 · >900dp 4
+
+### Fonts (ต้อง bundle เป็น asset)
+Plus Jakarta Sans (body/heading) · JetBrains Mono (ราคา/sku/labels)
+
+---
+
+## 3. API (DummyJSON)
+
+Base URL: `https://dummyjson.com` · Docs: https://dummyjson.com/docs/products
+
+| Endpoint | ใช้ทำ |
+|---|---|
+| `GET /products?limit=20&skip=0` | list + pagination |
+| `GET /products/{id}` | รายละเอียด |
+| `GET /products/search?q=` | ค้นหา |
+| `GET /products/categories` | หมวดหมู่ (`{slug,name,url}`) |
+| `GET /products/category/{slug}` | สินค้าตามหมวด |
+
+**ข้อมูลจริง:** 194 products, 24 categories · list/search/category คืน wrapper `{products[], total, skip, limit}` เหมือนกัน (reuse parser ได้)
+**Pagination:** `hasReachedMax` เมื่อ `items.length >= total` (อ่าน total จาก response โหมดปัจจุบัน อย่า hardcode 194)
+
+---
+
+## 4. สถาปัตยกรรม Bloc (ตาม design)
+
+```
+ProductListBloc
+  events : FetchProducts · LoadMore · RefreshProducts · SearchProducts(q) · FilterByCategory(slug)
+  states : ProductLoading · ProductLoaded(items, hasReachedMax) · ProductError(msg) · ProductEmpty
+ProductDetailBloc
+  events : FetchProductDetail(id)
+  states : DetailLoading · DetailLoaded(product) · DetailError(msg)
+FavoritesCubit<Set<int>>  · CartCubit<List<CartItem>>
+ProductRepository → Dio → dummyjson → map JSON → Product (freezed)
+```
+Search/Filter/Pagination = **state ของหน้า List เดียวกัน** ไม่ใช่ route ใหม่ ·
+Search ใช้ debounce 400ms + `EventTransformer(restartable)`
+
+---
+
+## 5. Git Flow (บังคับ — มาตรฐานของเจ้าของ)
+
+repo ใช้ **gitflow CLI มาตรฐานของเจ้าของ** — รัน `gitflow guide` / `gitflow help` เพื่ออ่านกฎสด, `gitflow check` ตรวจชื่อ branch
+
+- `main` = production · `develop` = integration (ปัจจุบันอยู่บน **develop**)
+- branch types ที่ใช้ได้: **feature, bugfix, defect, docs, spike, release, hotfix** — **`chore/*` ใช้ไม่ได้** (gitflow check reject)
+  - งาน config/tooling/เอกสารที่ไม่มีโค้ดแอป → ใช้ `docs/*`
+  - โค้ด feature จริง → `feature/*`
+- ทุกงาน: cut branch จาก develop → `gitflow check` → commit (**English, `type: subject`**) → `git merge <branch> --no-ff` กลับ develop → ลบ branch
+- Commit message ปิดท้ายด้วย: `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`
+
+---
+
+## 6. สถานะปัจจุบัน (อัปเดตเมื่อ setup เสร็จ)
+
+✅ **เสร็จแล้ว:**
+- Flutter 3.44.4 + FVM setup, git (main/develop), VS Code config
+- Postman collection, design review (v1+v2), scope decisions
+- `lib/` **ยังเป็น template ตั้งต้น** (แค่ `main.dart` counter app) — ยังไม่ได้ implement
+
+⏭️ **ยังไม่ได้ทำ (Phase 1 เป็นต้นไป):**
+- Phase 1 Foundation: packages, theme+fonts, folder structure, Dio client, models(freezed), repository
+- Phase 2 Data: models + repository (6 endpoints)
+- Phase 3 Features: Product List, Pagination, Search, Category filter, Product Detail
+- Phase 4 States: Loading/Error/Empty ทุกหน้า
+- Phase 5 Bonus: Pull-to-refresh, Wishlist, Cart, Animation, Unit/Widget test
+- Phase 6 Finalize: README (+screenshots, design link), clean git
+
+---
+
+## 7. คำสั่งที่ใช้บ่อย
+
+```bash
+fvm flutter pub get          # ติดตั้ง deps
+fvm flutter run              # รันแอป
+fvm flutter analyze          # ตรวจ lint/error
+fvm flutter test             # รัน test
+fvm dart run build_runner build --delete-conflicting-outputs   # gen freezed/json
+gitflow check                # ตรวจชื่อ branch ปัจจุบัน
+```
+
+---
+
+## 8. หลักการทำงานกับเจ้าของ
+
+- เจ้าของเป็นคนตัดสินใจทุก scope — **ถามก่อนขยายงาน** อย่าเดาเอง
+- อธิบายเป็นภาษาไทย กระชับ ตรงประเด็น
+- ก่อน implement feature ใหญ่ ให้ยืนยัน approach ก่อน
