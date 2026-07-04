@@ -61,10 +61,14 @@ class AppTheme {
 
       cardTheme: CardThemeData(
         color: AppColors.white,
-        elevation: 0,
+        // Soft, diffuse shadow instead of a hard outline (matches the design's
+        // "floating card" look). A low elevation with a pale shadow colour and
+        // no surface tint keeps the card white with a gentle lift.
+        elevation: 6,
+        shadowColor: AppColors.ink.withValues(alpha: 0.10),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border),
         ),
       ),
 
