@@ -3,8 +3,11 @@
 > ประเมินว่า design ("Product Catalog UI") ทำได้จริงด้วย Flutter 3.44.4 + Bloc หรือไม่
 > แต่ละหน้าใช้เทคนิค/widget อะไร และมีจุดไหนเสี่ยง/ต้องให้ design แก้
 >
-> ไฟล์ design ต้นฉบับ: [`Product-Catalog-UI.pdf`](./Product-Catalog-UI.pdf)
+> ไฟล์ design ต้นฉบับ: [`Product-Catalog-UI-v2.pdf`](./Product-Catalog-UI-v2.pdf) (ล่าสุด) · [`v1`](./Product-Catalog-UI-v1.pdf)
 > วันที่รีวิว: 2026-07-04 · Flutter 3.44.4 (FVM) · Bloc
+>
+> **อัปเดต v2:** เพิ่ม section 08 Copy & Interaction Spec — microcopy ทุก state ครบ (ดู §8)
+> และสรุปพฤติกรรม wishlist/cart (ดู §9). ตัดสินใจ scope แล้ว: **Wishlist ทำจริง + Cart เบา**
 
 ---
 
@@ -139,15 +142,60 @@ Search: debounce + EventTransformer(restartable) กัน request ซ้ำ
 
 ---
 
-## 7. คำถาม/ข้อเสนอถึง Design (ถ้าต้องการความชัดขึ้น)
+## 7. คำถามถึง Design — สถานะหลัง v2
 
-ไม่มีจุดที่ **ทำไม่ได้** จึงไม่มีสิ่งที่ต้องให้ design "แก้เพราะเป็นไปไม่ได้"
-แต่ถ้าอยากให้ implement ตรงขึ้น อยากได้จาก design เพิ่ม (optional):
+| # | คำถามเดิม | สถานะใน v2 |
+|---|---|---|
+| 1 | Spec ProductCard (padding, aspect ratio) | ⏩ dev ตั้ง default: รูป 1:1, padding 12, radius 16, gap 12 |
+| 2 | จำนวนคอลัมน์ grid ตามจอ | ⏩ dev ตั้ง default: มือถือ 2 · >600dp 3 · >900dp 4 |
+| 3 | Copy empty/error จริง | ✅ **v2 ตอบครบ** (ดู §8) |
+| 4 | Wishlist/cart decoration หรือ logic | ✅ **v2 ตอบชัด** (ดู §9) |
 
-1. **Spec ตัวเลขของ ProductCard** — ระยะ padding, ขนาดรูป, อัตราส่วน (aspect ratio) ที่แน่นอน
-2. **จำนวนคอลัมน์ grid** ตามขนาดจอ (มือถือ 2 / แท็บเล็ต 3-4?) เพื่อทำ responsive ให้ตรง
-3. **สเปค empty/error text** — ข้อความจริงในแต่ละ state (ตอนนี้เห็นเป็นภาพ)
-4. **ยืนยันว่า bonus (wishlist/cart icon)** เป็นแค่ decoration หรือมี logic — จาก design เห็น `favorite_border`, `shopping_cart` แต่ requirement ไม่ได้บังคับ
+> ข้อ 1-2 ไม่รอ design แล้ว — ใช้ default ข้างต้น (สอดคล้อง 4pt grid ของ design system §1)
 
-> สรุป: **เดินหน้า implement ได้เลย** — ข้อ 1-4 เป็นรายละเอียดปลีกย่อยที่ dev ตั้ง default เองได้ถ้า design ไม่ระบุ
+---
+
+## 8. Copy Spec (จาก v2 §08) — ใช้เป็น i18n keys ได้เลย ✅
+
+Locale = **English** (ตรงกับโจทย์ที่ไม่ได้ระบุภาษาไทย) · `{query}` = runtime placeholder
+
+| Key | Title | Subtitle | Button |
+|---|---|---|---|
+| `productList.error.*` | Couldn't load products | We can't reach the server. Check your connection and try again. | Try again |
+| `productList.empty.*` | No products found | There are no items in this category yet. Try a different category. | Browse all products |
+| `search.empty.*` | No results | Nothing matches "{query}". Try another keyword or check the spelling. | Clear search |
+| `productDetail.error.*` | Couldn't open product | We couldn't load this product's details. Please try again. | Try again |
+| `productList.loadMore.error` | — | Couldn't load more. Tap to retry. (footer, tap to retry) | — |
+| `pullToRefresh.done` | — | Updated (SnackBar, optional) | — |
+| Loading | *(ไม่มี copy — shimmer/skeleton อย่างเดียว)* | | |
+
+> **เทคนิค:** ทำ `AppStrings` (หรือ ARB ถ้าใช้ `flutter_localizations`) ตาม key เหล่านี้ — reuse `ErrorView`/`EmptyView` ที่รับ title/subtitle/buttonLabel/onAction
+
+---
+
+## 9. Wishlist & Cart — Scope ที่ตัดสินแล้ว ✅
+
+design v2 ยืนยันว่าเป็น **logic จริงแบบเบา** (ไม่ใช่ปุ่มตาย), *ไม่ใช่ core FR*
+**การตัดสินใจของทีม: Wishlist ทำจริง + Cart เบา**
+
+| Feature | พฤติกรรม | เทคนิค | persist |
+|---|---|---|---|
+| **Wishlist** ❤️ | tap → toggle `favorite(id)` → icon เปลี่ยน `favorite_border` ↔ `favorite` (แดงทึบ) | `FavoritesCubit<Set<int>>` | ✅ `shared_preferences` (เก็บ productId) — ไม่มี API |
+| **Cart** 🛒 | tap "Add to Cart" → SnackBar "Added to cart" + badge เพิ่ม | `CartCubit<List<CartItem>>` (local) | ❌ ไม่ persist (dummyjson `POST /carts/add` = simulated, no checkout) |
+
+**ผลต่อ scope/dependency:**
+- ต้องเพิ่ม `shared_preferences` (สำหรับ wishlist persist)
+- ใช้ Cubit (bloc ตัวย่อ) — เข้ากับ flutter_bloc ที่ใช้อยู่แล้ว ไม่เพิ่ม dependency ใหม่
+- Cart ไม่มี checkout/API — จบที่ badge + SnackBar (out of scope ตาม design)
+
+---
+
+## 10. สรุปสุดท้าย
+
+✅ **Design v2 ครบถ้วน พร้อม implement 100%** — ไม่มีจุดที่ต้องให้ design แก้อีก
+- Copy: ครบทุก state (§8)
+- Wishlist/Cart: scope ชัด (§9)
+- Layout ตัวเลข: dev ตั้ง default ได้ (§7 ข้อ 1-2)
+
+**Next step:** เริ่ม Phase 1 — packages (+`shared_preferences`), theme, fonts, models (freezed), Dio client, repository
 ```
