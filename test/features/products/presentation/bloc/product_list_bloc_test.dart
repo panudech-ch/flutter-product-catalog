@@ -1,0 +1,112 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:product_category/core/error/failures.dart';
+import 'package:product_category/features/products/domain/entities/product.dart';
+import 'package:product_category/features/products/domain/entities/products_page.dart';
+import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
+
+/// Mock of the use case. The bloc depends on [GetProducts] (a domain type), so
+/// we substitute this and assert the exact states emitted — no network.
+class MockGetProducts extends Mock implements GetProducts {}
+
+void main() {
+  late MockGetProducts getProducts;
+
+  setUpAll(() {
+    // mocktail needs a fallback for the params type used with any().
+    registerFallbackValue(const GetProductsParams(limit: 20, skip: 0));
+  });
+
+  setUp(() => getProducts = MockGetProducts());
+
+  const tProduct = Product(
+    id: 1,
+    title: 'Essence Mascara Lash Princess',
+    description: 'desc',
+    category: 'beauty',
+    price: 9.99,
+    discountPercentage: 10,
+    rating: 4.5,
+    stock: 10,
+    brand: 'Essence',
+    thumbnail: 'thumb.webp',
+    images: ['1.webp'],
+  );
+
+  ProductsPage pageWith(List<Product> products) => ProductsPage(
+        products: products,
+        total: products.length,
+        skip: 0,
+        limit: 20,
+      );
+
+  ProductListBloc build() => ProductListBloc(getProducts);
+
+  test('initial state is ProductListLoading', () {
+    expect(build().state, const ProductListLoading());
+  });
+
+  group('FetchProducts', () {
+    blocTest<ProductListBloc, ProductListState>(
+      'emits [Loading, Loaded] when the use case returns products',
+      setUp: () => when(() => getProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
+      build: build,
+      act: (bloc) => bloc.add(const FetchProducts()),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListLoaded([tProduct]),
+      ],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'emits [Loading, Empty] when the use case returns no products',
+      setUp: () => when(() => getProducts(any()))
+          .thenAnswer((_) async => Right(pageWith(const []))),
+      build: build,
+      act: (bloc) => bloc.add(const FetchProducts()),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListEmpty(),
+      ],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'emits [Loading, Error] with the failure message on Left',
+      setUp: () => when(() => getProducts(any()))
+          .thenAnswer((_) async => const Left(ServerFailure('nope'))),
+      build: build,
+      act: (bloc) => bloc.add(const FetchProducts()),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListError('nope'),
+      ],
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'retry: a second FetchProducts re-runs the use case (error -> success)',
+      setUp: () {
+        final responses = <Either<Failure, ProductsPage>>[
+          const Left(ServerFailure('nope')),
+          Right(pageWith(const [tProduct])),
+        ];
+        when(() => getProducts(any()))
+            .thenAnswer((_) async => responses.removeAt(0));
+      },
+      build: build,
+      act: (bloc) => bloc
+        ..add(const FetchProducts())
+        ..add(const FetchProducts()),
+      expect: () => const [
+        ProductListLoading(),
+        ProductListError('nope'),
+        ProductListLoading(),
+        ProductListLoaded([tProduct]),
+      ],
+      verify: (_) => verify(() => getProducts(any())).called(2),
+    );
+  });
+}
