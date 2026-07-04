@@ -5,6 +5,7 @@ import 'package:product_category/features/products/data/datasources/product_remo
 import 'package:product_category/features/products/data/repositories/product_repository_impl.dart';
 import 'package:product_category/features/products/domain/repositories/product_repository.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
+import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
 /// Service locator — the one place that constructs the whole dependency graph.
 ///
@@ -41,5 +42,11 @@ void _registerProducts() {
   );
   sl.registerLazySingleton<GetProducts>(
     () => GetProducts(sl<ProductRepository>()),
+  );
+
+  // Bloc is a factory, not a singleton: each screen gets a fresh instance with
+  // its own lifecycle (created on entry, closed on exit) — never shared.
+  sl.registerFactory<ProductListBloc>(
+    () => ProductListBloc(sl<GetProducts>()),
   );
 }
