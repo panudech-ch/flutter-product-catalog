@@ -107,10 +107,24 @@ class _ProductListViewState extends State<_ProductListView> {
         builder: (context, state) {
           return switch (state) {
             ProductListLoading() => const ProductGrid.skeleton(),
-            ProductListLoaded() => ProductGrid(
-                products: state.products,
-                scrollController: _scrollController,
-                showFooterLoader: state.isLoadingMore,
+            ProductListLoaded() => Column(
+                children: [
+                  // A new search keeps the previous grid on screen and shows a
+                  // thin loader here, rather than flashing a full skeleton.
+                  SizedBox(
+                    height: 3,
+                    child: state.isSearching
+                        ? const LinearProgressIndicator()
+                        : null,
+                  ),
+                  Expanded(
+                    child: ProductGrid(
+                      products: state.products,
+                      scrollController: _scrollController,
+                      showFooterLoader: state.isLoadingMore,
+                    ),
+                  ),
+                ],
               ),
             ProductListEmpty() => const EmptyView(
                 title: 'No products found',

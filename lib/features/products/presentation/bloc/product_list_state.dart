@@ -29,12 +29,18 @@ class ProductListLoaded extends ProductListState {
     this.products, {
     required this.hasReachedMax,
     this.isLoadingMore = false,
+    this.isSearching = false,
     this.query,
   });
 
   final List<Product> products;
   final bool hasReachedMax;
   final bool isLoadingMore;
+
+  /// A new search/refresh is in flight while these (previous) results stay on
+  /// screen — the UI shows a light inline loader instead of a full skeleton, so
+  /// the grid doesn't flicker on every keystroke.
+  final bool isSearching;
 
   /// The active search query, or null when showing the full product list. Kept
   /// so LoadMore continues the right mode (search vs list).
@@ -44,17 +50,22 @@ class ProductListLoaded extends ProductListState {
     List<Product>? products,
     bool? hasReachedMax,
     bool? isLoadingMore,
+    bool? isSearching,
+    String? query,
+    bool clearQuery = false,
   }) {
     return ProductListLoaded(
       products ?? this.products,
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      query: query,
+      isSearching: isSearching ?? this.isSearching,
+      query: clearQuery ? null : (query ?? this.query),
     );
   }
 
   @override
-  List<Object?> get props => [products, hasReachedMax, isLoadingMore, query];
+  List<Object?> get props =>
+      [products, hasReachedMax, isLoadingMore, isSearching, query];
 }
 
 /// A search returned no matches — distinct from [ProductListEmpty] so the UI can

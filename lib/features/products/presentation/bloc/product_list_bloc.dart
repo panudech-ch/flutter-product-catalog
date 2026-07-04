@@ -17,6 +17,9 @@ part 'product_list_state.dart';
 /// enough that typing a word is one request, short enough to feel instant.
 const _searchDebounce = Duration(milliseconds: 400);
 
+/// Don't search on a single character: too little signal, too many results.
+const _minQueryLength = 2;
+
 /// Debounce transformer for the search event: wait for a pause, then restart
 /// (cancel any in-flight search) so only the latest query runs (design v2 §05).
 EventTransformer<E> _debounceRestartable<E>() {
@@ -56,15 +59,38 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     Emitter<ProductListState> emit,
   ) async {
     final query = event.query.trim();
+
     // Blank query = back to the full list.
     if (query.isEmpty) {
-      emit(const ProductListLoading());
-      final result = await _fetchPage(query: null, skip: 0);
-      emit(_firstPageState(result, query: null));
+      await _loadFirstPage(emit, query: null);
       return;
     }
 
-    emit(const ProductListLoading());
+    // Too short to be meaningful — wait for more input rather than searching on
+    // a single character (and flooding results). One char stays on whatever is
+    // currently shown.
+    if (query.length < _minQueryLength) return;
+
+    await _loadFirstPage(emit, query: query);
+  }
+
+  /// Loads the first page for [query] (null = full list).
+  ///
+  /// If results are already on screen, keeps them and shows a light inline
+  /// loader (isSearching) instead of wiping to a full skeleton — so the grid
+  /// doesn't flicker while typing. Only shows the skeleton when there's nothing
+  /// to keep yet.
+  Future<void> _loadFirstPage(
+    Emitter<ProductListState> emit, {
+    required String? query,
+  }) async {
+    final current = state;
+    if (current is ProductListLoaded) {
+      emit(current.copyWith(isSearching: true));
+    } else {
+      emit(const ProductListLoading());
+    }
+
     final result = await _fetchPage(query: query, skip: 0);
     emit(_firstPageState(result, query: query));
   }
