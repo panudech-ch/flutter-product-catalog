@@ -10,14 +10,12 @@ import 'package:product_category/core/usecase/usecase.dart';
 import 'package:product_category/features/products/domain/usecases/get_categories.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
 import 'package:product_category/features/products/domain/usecases/get_products_by_category.dart';
-import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
 /// Mocks of the use cases. The bloc depends on these domain types, so we
-/// substitute them and assert the exact states emitted — no network.
+/// substitute them and assert the exact states emitted — no network. Search is
+/// its own bloc now (design v6 §10), so the list bloc no longer touches it.
 class MockGetProducts extends Mock implements GetProducts {}
-
-class MockSearchProducts extends Mock implements SearchProducts {}
 
 class MockGetProductsByCategory extends Mock
     implements GetProductsByCategory {}
@@ -26,16 +24,12 @@ class MockGetCategories extends Mock implements GetCategories {}
 
 void main() {
   late MockGetProducts getProducts;
-  late MockSearchProducts searchProducts;
   late MockGetProductsByCategory getProductsByCategory;
   late MockGetCategories getCategories;
 
   setUpAll(() {
     // mocktail needs a fallback for the params types used with any().
     registerFallbackValue(const GetProductsParams(limit: 20, skip: 0));
-    registerFallbackValue(
-      const SearchProductsParams(query: '', limit: 20, skip: 0),
-    );
     registerFallbackValue(
       const GetProductsByCategoryParams(slug: '', limit: 20, skip: 0),
     );
@@ -44,7 +38,6 @@ void main() {
 
   setUp(() {
     getProducts = MockGetProducts();
-    searchProducts = MockSearchProducts();
     getProductsByCategory = MockGetProductsByCategory();
     getCategories = MockGetCategories();
     // Categories default to empty so CategoriesRequested (fired in some flows)
@@ -85,7 +78,6 @@ void main() {
 
   ProductListBloc build() => ProductListBloc(
         getProducts,
-        searchProducts,
         getProductsByCategory,
         getCategories,
       );
@@ -218,101 +210,36 @@ void main() {
     );
   });
 
-  group('SearchQueryChanged', () {
+  group('RefreshProducts', () {
     blocTest<ProductListBloc, ProductListState>(
-      'emits [Loading, Loaded(query)] when the search returns results',
-      setUp: () => when(() => searchProducts(any()))
-          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
-      build: build,
-      act: (bloc) => bloc.add(const SearchQueryChanged('mascara')),
-      // debounce 400ms before the request fires.
-      wait: const Duration(milliseconds: 450),
-      expect: () => const [
-        ProductListLoading(),
-        ProductListLoaded([tProduct], hasReachedMax: true, query: 'mascara'),
-      ],
-      verify: (_) => verify(
-        () => searchProducts(
-          const SearchProductsParams(query: 'mascara', limit: 20, skip: 0),
-        ),
-      ).called(1),
-    );
-
-    blocTest<ProductListBloc, ProductListState>(
-      'emits SearchEmpty (not Empty) when the search returns nothing',
-      setUp: () => when(() => searchProducts(any()))
-          .thenAnswer((_) async => Right(pageWith(const []))),
-      build: build,
-      act: (bloc) => bloc.add(const SearchQueryChanged('zzz')),
-      wait: const Duration(milliseconds: 450),
-      expect: () => const [
-        ProductListLoading(),
-        ProductListSearchEmpty('zzz'),
-      ],
-    );
-
-    blocTest<ProductListBloc, ProductListState>(
-      'a blank query returns to the full product list (uses getProducts)',
+      'reloads the first page without flashing a skeleton (already Loaded)',
       setUp: () => when(() => getProducts(any()))
           .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
       build: build,
-      act: (bloc) => bloc.add(const SearchQueryChanged('   ')),
-      wait: const Duration(milliseconds: 450),
+      seed: () => const ProductListLoaded([tProduct], hasReachedMax: false),
+      act: (bloc) => bloc.add(const RefreshProducts()),
+      // No ProductListLoading in between — the pull indicator covers the wait.
       expect: () => const [
-        ProductListLoading(),
         ProductListLoaded([tProduct], hasReachedMax: true),
       ],
-      verify: (_) {
-        verify(() => getProducts(any())).called(1);
-        verifyNever(() => searchProducts(any()));
-      },
-    );
-
-    blocTest<ProductListBloc, ProductListState>(
-      'debounces: rapid queries fire only the last search',
-      setUp: () => when(() => searchProducts(any()))
-          .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
-      build: build,
-      act: (bloc) => bloc
-        ..add(const SearchQueryChanged('m'))
-        ..add(const SearchQueryChanged('ma'))
-        ..add(const SearchQueryChanged('mascara')),
-      wait: const Duration(milliseconds: 450),
       verify: (_) => verify(
-        () => searchProducts(
-          const SearchProductsParams(query: 'mascara', limit: 20, skip: 0),
-        ),
+        () => getProducts(const GetProductsParams(limit: 20, skip: 0)),
       ).called(1),
     );
 
     blocTest<ProductListBloc, ProductListState>(
-      'keeps existing results (isSearching) instead of flashing a skeleton',
-      setUp: () => when(() => searchProducts(any()))
+      'refresh in category mode reloads that category from the top',
+      setUp: () => when(() => getProductsByCategory(any()))
           .thenAnswer((_) async => Right(pageWith(const [tProduct]))),
       build: build,
-      // Already showing a list — a new search should not wipe to Loading.
-      seed: () => const ProductListLoaded([tProduct], hasReachedMax: true),
-      act: (bloc) => bloc.add(const SearchQueryChanged('mascara')),
-      wait: const Duration(milliseconds: 450),
-      expect: () => const [
-        // previous results stay, just flagged as searching...
-        ProductListLoaded([tProduct], hasReachedMax: true, isSearching: true),
-        // ...then swapped for the new results (no ProductListLoading between).
-        ProductListLoaded([tProduct], hasReachedMax: true, query: 'mascara'),
-      ],
-    );
-
-    blocTest<ProductListBloc, ProductListState>(
-      'ignores a single-character query (below the min length)',
-      build: build,
-      seed: () => const ProductListLoaded([tProduct], hasReachedMax: true),
-      act: (bloc) => bloc.add(const SearchQueryChanged('m')),
-      wait: const Duration(milliseconds: 450),
-      expect: () => const <ProductListState>[],
-      verify: (_) {
-        verifyNever(() => searchProducts(any()));
-        verifyNever(() => getProducts(any()));
-      },
+      seed: () => const ProductListLoaded([tProduct],
+          hasReachedMax: false, selectedCategory: 'beauty'),
+      act: (bloc) => bloc.add(const RefreshProducts()),
+      verify: (_) => verify(
+        () => getProductsByCategory(
+          const GetProductsByCategoryParams(slug: 'beauty', limit: 20, skip: 0),
+        ),
+      ).called(1),
     );
   });
 
