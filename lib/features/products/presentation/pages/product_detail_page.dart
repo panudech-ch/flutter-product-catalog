@@ -4,11 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/theme/app_colors.dart';
 import 'package:product_category/core/theme/app_spacing.dart';
-import 'package:product_category/core/theme/app_typography.dart';
 import 'package:product_category/core/widgets/error_view.dart';
 import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/presentation/bloc/product_detail_bloc.dart';
 import 'package:product_category/features/products/presentation/widgets/detail_skeleton.dart';
+import 'package:product_category/features/products/presentation/widgets/product_info.dart';
 
 /// The product detail screen (design v4 §06).
 ///
@@ -83,7 +83,7 @@ class _DetailContent extends StatelessWidget {
               _Gallery(product: product),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: _Info(product: product),
+                child: ProductInfo(product: product),
               ),
             ],
           ),
@@ -195,110 +195,6 @@ class _Dots extends StatelessWidget {
       }),
     );
   }
-}
-
-/// Title, price, meta and description block.
-class _Info extends StatelessWidget {
-  const _Info({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(product.title, style: AppTypography.heading),
-        const SizedBox(height: AppSpacing.md),
-        _Price(product: product),
-        const SizedBox(height: AppSpacing.lg),
-        _MetaRow(product: product),
-        const SizedBox(height: AppSpacing.xl),
-        Text('Description', style: AppTypography.title),
-        const SizedBox(height: AppSpacing.sm),
-        Text(product.description, style: AppTypography.body),
-      ],
-    );
-  }
-}
-
-/// Price line — same discount rule as the card: struck-through original next to
-/// the discounted price when discounted, otherwise just the price.
-class _Price extends StatelessWidget {
-  const _Price({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final priceStyle = AppTypography.heading.copyWith(
-      fontFamily: AppTypography.monoFamily,
-    );
-
-    if (!product.hasDiscount) {
-      return Text('\$${product.price.toStringAsFixed(2)}', style: priceStyle);
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          '\$${product.discountedPrice.toStringAsFixed(2)}',
-          style: priceStyle.copyWith(color: AppColors.sale),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Text(
-          '\$${product.price.toStringAsFixed(2)}',
-          style: AppTypography.body.copyWith(
-            decoration: TextDecoration.lineThrough,
-            color: AppColors.muted,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Text(
-          '-${product.discountPercentage.round()}%',
-          style: AppTypography.caption.copyWith(color: AppColors.sale),
-        ),
-      ],
-    );
-  }
-}
-
-/// Rating, stock and brand on one line under the price.
-class _MetaRow extends StatelessWidget {
-  const _MetaRow({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final lowStock = product.stock <= 5;
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Icon(Icons.star_rounded, size: 18, color: AppColors.rating),
-        Text(product.rating.toStringAsFixed(2), style: AppTypography.caption),
-        _dot(),
-        Text(
-          lowStock ? 'Low Stock (${product.stock})' : 'In Stock',
-          style: AppTypography.caption.copyWith(
-            color: lowStock ? AppColors.lowStock : AppColors.inStock,
-          ),
-        ),
-        if (product.brand.isNotEmpty) ...[
-          _dot(),
-          Text(product.brand, style: AppTypography.caption),
-        ],
-      ],
-    );
-  }
-
-  Widget _dot() => Text(
-        '·',
-        style: AppTypography.caption.copyWith(color: AppColors.muted),
-      );
 }
 
 /// Sticky bottom action bar (design v4 §06).
