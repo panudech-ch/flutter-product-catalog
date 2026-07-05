@@ -11,12 +11,9 @@ import 'package:product_category/features/products/domain/entities/products_page
 import 'package:product_category/features/products/domain/usecases/get_categories.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
 import 'package:product_category/features/products/domain/usecases/get_products_by_category.dart';
-import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
 class MockGetProducts extends Mock implements GetProducts {}
-
-class MockSearchProducts extends Mock implements SearchProducts {}
 
 class MockGetProductsByCategory extends Mock
     implements GetProductsByCategory {}
@@ -44,7 +41,6 @@ void main() {
     sl.registerFactory<ProductListBloc>(
       () => ProductListBloc(
         getProducts,
-        MockSearchProducts(),
         MockGetProductsByCategory(),
         getCategories,
       ),
