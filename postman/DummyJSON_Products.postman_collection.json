@@ -1,0 +1,187 @@
+{
+  "info": {
+    "name": "DummyJSON - Products (Product Catalog)",
+    "description": "Collection สำหรับทดสอบ Product API ของ dummyjson.com ที่ใช้ในโปรเจกต์ product_category\n\nBase URL: https://dummyjson.com\nDocs: https://dummyjson.com/docs/products\n\nใช้ตัวแปร {{base_url}} ที่ตั้งไว้ระดับ collection — ไม่ต้องตั้ง environment เพิ่มก็ยิงได้เลย",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://dummyjson.com",
+      "type": "string"
+    },
+    {
+      "key": "product_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "category",
+      "value": "smartphones",
+      "type": "string"
+    },
+    {
+      "key": "search_query",
+      "value": "phone",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "skip",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get All Products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        },
+        "description": "ดึงรายการสินค้าทั้งหมด (default limit = 30)\nResponse: { products[], total, skip, limit }"
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get Product by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{product_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{product_id}}"]
+        },
+        "description": "ดึงรายละเอียดสินค้าตาม id\nเปลี่ยนค่าได้ที่ตัวแปร {{product_id}}"
+      },
+      "response": []
+    },
+    {
+      "name": "3. Search Products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/search?q={{search_query}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "search"],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{search_query}}",
+              "description": "คำค้นหา — เปลี่ยนได้ที่ตัวแปร {{search_query}}"
+            }
+          ]
+        },
+        "description": "ค้นหาสินค้าด้วยคำค้น\nResponse: { products[], total, skip, limit }"
+      },
+      "response": []
+    },
+    {
+      "name": "4. Get All Categories",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/categories",
+          "host": ["{{base_url}}"],
+          "path": ["products", "categories"]
+        },
+        "description": "ดึงรายการหมวดหมู่ทั้งหมด\nResponse: array ของ { slug, name, url }"
+      },
+      "response": []
+    },
+    {
+      "name": "4b. Get Category List (slugs only)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/category-list",
+          "host": ["{{base_url}}"],
+          "path": ["products", "category-list"]
+        },
+        "description": "ดึงเฉพาะ slug ของหมวดหมู่ (array ของ string) — เบากว่าตัวเต็ม"
+      },
+      "response": []
+    },
+    {
+      "name": "5. Get Products by Category",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/category/{{category}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "category", "{{category}}"]
+        },
+        "description": "ดึงสินค้าตามหมวดหมู่\nเปลี่ยน slug ได้ที่ตัวแปร {{category}} (เช่น smartphones, laptops, fragrances)"
+      },
+      "response": []
+    },
+    {
+      "name": "6. Get Products with Pagination",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products?limit={{limit}}&skip={{skip}}",
+          "host": ["{{base_url}}"],
+          "path": ["products"],
+          "query": [
+            {
+              "key": "limit",
+              "value": "{{limit}}",
+              "description": "จำนวนต่อหน้า"
+            },
+            {
+              "key": "skip",
+              "value": "{{skip}}",
+              "description": "ข้ามกี่รายการ (offset) — หน้า 2 = skip 20"
+            }
+          ]
+        },
+        "description": "Pagination ด้วย limit/skip\nหน้า 1: skip=0 · หน้า 2: skip=20 · หน้า 3: skip=40 ..."
+      },
+      "response": []
+    },
+    {
+      "name": "6b. Pagination + Select Fields",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products?limit={{limit}}&skip={{skip}}&select=title,price,thumbnail,rating",
+          "host": ["{{base_url}}"],
+          "path": ["products"],
+          "query": [
+            {
+              "key": "limit",
+              "value": "{{limit}}"
+            },
+            {
+              "key": "skip",
+              "value": "{{skip}}"
+            },
+            {
+              "key": "select",
+              "value": "title,price,thumbnail,rating",
+              "description": "เลือกเฉพาะ field ที่ต้องการ — ลดขนาด payload สำหรับหน้า list"
+            }
+          ]
+        },
+        "description": "ตัวอย่างการใช้ select เพื่อดึงเฉพาะ field ที่หน้า list ต้องใช้ (optimize)"
+      },
+      "response": []
+    }
+  ]
+}

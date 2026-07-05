@@ -34,6 +34,28 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  dartz: ^0.10.1
+  equatable: ^2.0.8
+  dio: ^5.10.0
+  get_it: ^9.2.1
+  # State management (design v2 locks Bloc). Gives Bloc/Cubit for logic and
+  # BlocProvider/BlocBuilder to bind state to the UI.
+  flutter_bloc: ^9.1.1
+  # Event transformers: droppable() ignores LoadMore events that arrive while a
+  # page is still loading (design v2 §05), so fast scrolling can't double-fetch.
+  bloc_concurrency: ^0.3.0
+  # Stream.debounce() for the search event transformer (bloc's standard debounce
+  # recipe) — collapses a burst of keystrokes into one request.
+  stream_transform: ^2.1.1
+  # Masonry (staggered) grid so cards size to their content — short titles get a
+  # short card — instead of every tile being forced to one fixed height.
+  flutter_staggered_grid_view: ^0.7.0
+  # Loading skeletons — the shimmer sweep over grey placeholders while data loads
+  # (design v2 §02 "ProductLoading — shimmer"). Composed into skeletons in Phase C.
+  shimmer: ^3.0.0
+  # Product images: fetch once, cache to disk, and show a placeholder/fallback
+  # while loading or on failure (design uses real DummyJSON images; also a bonus).
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:
@@ -46,6 +68,14 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
+  # Mocking for unit tests — lets us substitute a fake ProductRepository so use
+  # cases/blocs are tested in isolation, with no Dio or network.
+  mocktail: ^1.0.5
+
+  # Bloc testing helper — the blocTest() harness (arrange, act, assert the exact
+  # sequence of emitted states).
+  bloc_test: ^10.0.0
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -56,6 +86,17 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Design-system fonts, bundled as assets so they work offline with a fixed
+  # version (design v2 §01). Both are variable fonts — one file covers every
+  # weight — so we map the weights the design actually uses (400/700/800).
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: fonts/PlusJakartaSans-VariableFont_wght.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono-VariableFont_wght.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
