@@ -6,6 +6,7 @@ import 'package:product_category/core/theme/app_spacing.dart';
 import 'package:product_category/core/theme/app_typography.dart';
 import 'package:product_category/core/widgets/empty_view.dart';
 import 'package:product_category/core/widgets/error_view.dart';
+import 'package:product_category/core/widgets/shimmer_box.dart';
 import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 import 'package:product_category/features/products/presentation/pages/product_detail_page.dart';
@@ -112,7 +113,12 @@ class _ProductListViewState extends State<_ProductListView> {
   /// it opens the Search route. It echoes the last query (or a hint if none),
   /// with an × to clear that label. Shared between the portrait bottom row and
   /// the landscape inline title.
-  Widget _searchBar() {
+  Widget _searchBar({bool loading = false}) {
+    // During the initial load the bar is a plain shimmer brick — the whole
+    // chrome reads as loading, matching the skeleton grid (design v6 §04).
+    if (loading) {
+      return const ShimmerBox(height: 48, radius: AppRadius.button);
+    }
     final hasQuery = _lastQuery != null && _lastQuery!.isNotEmpty;
     return Material(
       color: AppColors.surface,
@@ -158,7 +164,12 @@ class _ProductListViewState extends State<_ProductListView> {
   /// The category chip row — persistent chrome (design §04). Chips live on the
   /// base state, so the row is stable across every state (loading, empty,
   /// results, error).
-  Widget _categoryChips() {
+  Widget _categoryChips({bool loading = false}) {
+    // During the initial load the chip row is a set of shimmer pills, so the
+    // chrome loads as one piece with the grid (design v6 §04).
+    if (loading) {
+      return const _ChipsSkeleton();
+    }
     return BlocBuilder<ProductListBloc, ProductListState>(
       builder: (context, state) {
         return CategoryChips(
@@ -171,7 +182,9 @@ class _ProductListViewState extends State<_ProductListView> {
   }
 
   /// Portrait chrome: the "Discover" title with search + chips stacked below.
-  PreferredSizeWidget _portraitAppBar() {
+  /// During the initial load [loading] swaps the search bar and chips for
+  /// shimmer placeholders so the whole screen reads as loading.
+  PreferredSizeWidget _portraitAppBar({required bool loading}) {
     return AppBar(
       title: const Text('Discover'),
       bottom: PreferredSize(
@@ -185,9 +198,9 @@ class _ProductListViewState extends State<_ProductListView> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: _searchBar(),
+                child: _searchBar(loading: loading),
               ),
-              _categoryChips(),
+              _categoryChips(loading: loading),
               const SizedBox(height: 8),
             ],
           ),
@@ -198,12 +211,12 @@ class _ProductListViewState extends State<_ProductListView> {
 
   /// Landscape chrome: the title gives way to an inline search (capped ~360dp)
   /// so only the chip row sits below, reclaiming vertical space (design v6 §09).
-  PreferredSizeWidget _landscapeAppBar() {
+  PreferredSizeWidget _landscapeAppBar({required bool loading}) {
     return AppBar(
       titleSpacing: 16,
       title: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: _searchBar(),
+        child: _searchBar(loading: loading),
       ),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(56),
@@ -212,7 +225,7 @@ class _ProductListViewState extends State<_ProductListView> {
           bottom: false,
           child: Column(
             children: [
-              _categoryChips(),
+              _categoryChips(loading: loading),
               const SizedBox(height: 8),
             ],
           ),
@@ -230,39 +243,88 @@ class _ProductListViewState extends State<_ProductListView> {
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    return Scaffold(
-      appBar: isLandscape ? _landscapeAppBar() : _portraitAppBar(),
-      // Horizontal-only: keep the grid clear of the landscape notch; the AppBar
-      // already handles the top inset.
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: BlocBuilder<ProductListBloc, ProductListState>(
-          builder: (context, state) {
-            return switch (state) {
-              ProductListLoading() => const ProductGrid.skeleton(),
-              ProductListLoaded() => RefreshIndicator(
-                onRefresh: _refresh,
-                child: ProductGrid(
-                  products: state.products,
-                  onTapProduct: _openDetail,
-                  scrollController: _scrollController,
-                  showFooterLoader: state.isLoadingMore,
-                ),
-              ),
-              ProductListEmpty() => const EmptyView(
-                title: 'No products found',
-                message:
-                    'There are no items in this category yet. '
-                    'Try a different category.',
-              ),
-              ProductListError(:final message) => ErrorView(
-                message: message,
-                onRetry: () =>
-                    context.read<ProductListBloc>().add(const FetchProducts()),
-              ),
-            };
-          },
+    // The chrome (search bar + chips) shimmers during the initial load so the
+    // whole screen reads as one loading state, not a live bar over a skeleton.
+    return BlocBuilder<ProductListBloc, ProductListState>(
+      buildWhen: (a, b) =>
+          (a is ProductListLoading) != (b is ProductListLoading),
+      builder: (context, state) {
+        final loading = state is ProductListLoading;
+        return Scaffold(
+          appBar: isLandscape
+              ? _landscapeAppBar(loading: loading)
+              : _portraitAppBar(loading: loading),
+          // Horizontal-only: keep the grid clear of the landscape notch; the
+          // AppBar already handles the top inset.
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: BlocBuilder<ProductListBloc, ProductListState>(
+              builder: (context, state) {
+                return switch (state) {
+                  ProductListLoading() => const ProductGrid.skeleton(),
+                  ProductListLoaded() => RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: ProductGrid(
+                      products: state.products,
+                      onTapProduct: _openDetail,
+                      scrollController: _scrollController,
+                      showFooterLoader: state.isLoadingMore,
+                    ),
+                  ),
+                  ProductListEmpty() => EmptyView(
+                    title: 'No products found',
+                    message:
+                        'There are no items in this category yet. '
+                        'Try a different category.',
+                    // "Browse all products" clears the category and returns to the
+                    // full browse list (design v6 §08 productList.empty).
+                    buttonLabel: 'Browse all products',
+                    onAction: () => context.read<ProductListBloc>().add(
+                      const FilterByCategory(null),
+                    ),
+                  ),
+                  ProductListError(:final message) => ErrorView(
+                    message: message,
+                    onRetry: () => context.read<ProductListBloc>().add(
+                      const FetchProducts(),
+                    ),
+                  ),
+                };
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Shimmer stand-in for the category chip row during the initial load — a few
+/// pill placeholders of varied width, matching the real row's height and inset
+/// (design v6 §04).
+class _ChipsSkeleton extends StatelessWidget {
+  const _ChipsSkeleton();
+
+  // Widths loosely mirror real chip labels (All, Beauty, Fragrances, …).
+  static const _widths = [48.0, 84.0, 110.0, 72.0, 96.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        itemCount: _widths.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (context, index) => Center(
+          child: ShimmerBox(
+            width: _widths[index],
+            height: 32,
+            radius: AppRadius.pill,
+          ),
         ),
       ),
     );
