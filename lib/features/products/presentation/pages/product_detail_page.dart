@@ -43,24 +43,108 @@ class _ProductDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No AppBar: the gallery runs edge-to-edge to the top (design v5 §06) and
+    // the back / favorite controls float over it. A Stack layers the floating
+    // controls above whichever state's body is showing.
     return Scaffold(
-      appBar: AppBar(title: Text(seed.title, maxLines: 1)),
-      body: BlocBuilder<ProductDetailBloc, ProductDetailState>(
-        builder: (context, state) {
-          return switch (state) {
-            // Loading still shows the Hero image (from the seed) under the
-            // skeleton so the transition lands on the real photo, not a shimmer.
-            ProductDetailLoading() => DetailSkeleton(),
-            ProductDetailLoaded(:final product) => _DetailContent(product),
-            ProductDetailError(:final message) => ErrorView(
-                title: "Couldn't open product",
-                message: message,
-                onRetry: () => context
-                    .read<ProductDetailBloc>()
-                    .add(FetchProductDetail(seed.id)),
-              ),
-          };
-        },
+      body: Stack(
+        children: [
+          BlocBuilder<ProductDetailBloc, ProductDetailState>(
+            builder: (context, state) {
+              return switch (state) {
+                // Loading still shows the Hero image (from the seed) under the
+                // skeleton so the transition lands on the real photo.
+                ProductDetailLoading() => DetailSkeleton(),
+                ProductDetailLoaded(:final product) => _DetailContent(product),
+                ProductDetailError(:final message) => ErrorView(
+                    title: "Couldn't open product",
+                    message: message,
+                    onRetry: () => context
+                        .read<ProductDetailBloc>()
+                        .add(FetchProductDetail(seed.id)),
+                  ),
+              };
+            },
+          ),
+          // Floating chrome (design v5 §06): a back button always, and the
+          // favorite only over content (not the error state, which has its own
+          // centered layout). Both sit inside the top safe area.
+          const _FloatingBack(),
+          BlocBuilder<ProductDetailBloc, ProductDetailState>(
+            buildWhen: (a, b) => (a is ProductDetailError) != (b is ProductDetailError),
+            builder: (context, state) => state is ProductDetailError
+                ? const SizedBox.shrink()
+                : _FloatingFavorite(product: seed),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Circular back button floating over the gallery, top-left (design v5 §06).
+class _FloatingBack extends StatelessWidget {
+  const _FloatingBack();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: _CircleButton(
+            icon: Icons.arrow_back_ios_new,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular favorite button floating over the gallery, top-right (design v5
+/// §06). UI-only for now — Phase E wires it to FavoritesCubit.
+class _FloatingFavorite extends StatelessWidget {
+  const _FloatingFavorite({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Align(
+          alignment: Alignment.topRight,
+          // TODO(phase-e): fill to Icons.favorite (red) when favorited, wire to
+          // FavoritesCubit.toggle(product.id).
+          child: _CircleButton(
+            icon: Icons.favorite_border,
+            onPressed: null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A white circular icon button used for the floating back / favorite controls.
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        icon: Icon(icon, size: 18, color: AppColors.ink),
+        onPressed: onPressed,
       ),
     );
   }
@@ -197,11 +281,12 @@ class _Dots extends StatelessWidget {
   }
 }
 
-/// Sticky bottom action bar (design v4 §06).
+/// Sticky bottom action bar (design v5 §06): a single full-width "Add to Cart"
+/// button carrying the price. The favorite moved to the floating header, so the
+/// CTA is one primary action.
 ///
-/// UI-only for now: the Favorite and Add to Cart actions are Phase E (bonus),
-/// so the buttons render exactly as designed but are disabled. Wiring them to
-/// FavoritesCubit / CartCubit lands with that phase.
+/// UI-only for now — Add to Cart is Phase E (bonus), so the button renders
+/// exactly as designed but is disabled until CartCubit lands.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.product});
 
@@ -217,26 +302,18 @@ class _BottomBar extends StatelessWidget {
           color: AppColors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
-          children: [
-            // TODO(phase-e): wire to FavoritesCubit.toggle(product.id).
-            OutlinedButton(
-              onPressed: null,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.all(AppSpacing.md),
-              ),
-              child: const Icon(Icons.favorite_border),
+        // TODO(phase-e): wire to CartCubit.add(product) + SnackBar.
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: null,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             ),
-            const SizedBox(width: AppSpacing.md),
-            // TODO(phase-e): wire to CartCubit.add(product) + SnackBar.
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: null,
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('Add to Cart'),
-              ),
-            ),
-          ],
+            icon: const Icon(Icons.shopping_cart_outlined),
+            // Price is the paid price (design v5 §06).
+            label: Text('Add to Cart · \$${product.price.toStringAsFixed(2)}'),
+          ),
         ),
       ),
     );

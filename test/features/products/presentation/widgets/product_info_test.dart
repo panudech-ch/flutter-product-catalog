@@ -16,6 +16,7 @@ void main() {
     String? brand = 'Essence',
     double price = 9.99,
     double discountPercentage = 10.48,
+    int stock = 99,
     String sku = 'BEA-ESS-ESS-001',
     String shipping = 'Ships in 3-5 business days',
     String warranty = '1 week warranty',
@@ -29,7 +30,7 @@ void main() {
       price: price,
       discountPercentage: discountPercentage,
       rating: 2.56,
-      stock: 99,
+      stock: stock,
       brand: brand,
       thumbnail: 't.webp',
       images: const ['1.webp'],
@@ -71,6 +72,18 @@ void main() {
     await pump(tester, product());
 
     expect(find.text('2.56'), findsOneWidget);
+  });
+
+  testWidgets('high stock shows "In Stock"', (tester) async {
+    await pump(tester, product(stock: 99));
+
+    expect(find.text('In Stock'), findsOneWidget);
+  });
+
+  testWidgets('low stock spells out how many remain', (tester) async {
+    await pump(tester, product(stock: 5));
+
+    expect(find.text('Low Stock · 5 left'), findsOneWidget);
   });
 
   testWidgets(
