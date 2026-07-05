@@ -172,17 +172,19 @@ class _Price extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        // The discounted price is the one that matters — keep it fully visible.
+        // `price` is already the paid price (design v5 §06) — the one that
+        // matters, so keep it fully visible.
         Text(
-          '\$${product.discountedPrice.toStringAsFixed(2)}',
+          '\$${product.price.toStringAsFixed(2)}',
           style: priceStyle.copyWith(color: AppColors.sale),
         ),
         const SizedBox(width: AppSpacing.sm),
-        // The struck-through original is secondary: let it shrink/ellipsize on a
-        // narrow tile instead of overflowing the row.
+        // The struck-through original is derived back from the discount and is
+        // secondary: let it shrink/ellipsize on a narrow tile instead of
+        // overflowing the row.
         Flexible(
           child: Text(
-            '\$${product.price.toStringAsFixed(2)}',
+            '\$${product.originalPrice.toStringAsFixed(2)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.caption.copyWith(

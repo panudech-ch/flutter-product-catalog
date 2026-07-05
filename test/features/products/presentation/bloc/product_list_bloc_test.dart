@@ -65,6 +65,10 @@ void main() {
     brand: 'Essence',
     thumbnail: 'thumb.webp',
     images: ['1.webp'],
+    sku: 'BEA-ESS-ESS-001',
+    shippingInformation: 'Ships in 3-5 business days',
+    warrantyInformation: '1 week warranty',
+    returnPolicy: '30 days return policy',
   );
 
   ProductsPage pageWith(
@@ -164,6 +168,10 @@ void main() {
       brand: 'Brand',
       thumbnail: 'thumb.webp',
       images: ['2.webp'],
+      sku: 'BRD-002',
+      shippingInformation: 'Ships in 1 week',
+      warrantyInformation: '1 year warranty',
+      returnPolicy: 'No return policy',
     );
 
     blocTest<ProductListBloc, ProductListState>(

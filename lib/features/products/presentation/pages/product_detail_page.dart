@@ -4,11 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/theme/app_colors.dart';
 import 'package:product_category/core/theme/app_spacing.dart';
-import 'package:product_category/core/theme/app_typography.dart';
 import 'package:product_category/core/widgets/error_view.dart';
 import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/presentation/bloc/product_detail_bloc.dart';
 import 'package:product_category/features/products/presentation/widgets/detail_skeleton.dart';
+import 'package:product_category/features/products/presentation/widgets/product_info.dart';
 
 /// The product detail screen (design v4 §06).
 ///
@@ -43,24 +43,117 @@ class _ProductDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No AppBar: the gallery runs edge-to-edge to the top (design v5 §06) and
+    // the back / favorite controls float over it. A Stack layers the floating
+    // controls above whichever state's body is showing.
     return Scaffold(
-      appBar: AppBar(title: Text(seed.title, maxLines: 1)),
-      body: BlocBuilder<ProductDetailBloc, ProductDetailState>(
-        builder: (context, state) {
-          return switch (state) {
-            // Loading still shows the Hero image (from the seed) under the
-            // skeleton so the transition lands on the real photo, not a shimmer.
-            ProductDetailLoading() => DetailSkeleton(),
-            ProductDetailLoaded(:final product) => _DetailContent(product),
-            ProductDetailError(:final message) => ErrorView(
-                title: "Couldn't open product",
-                message: message,
-                onRetry: () => context
-                    .read<ProductDetailBloc>()
-                    .add(FetchProductDetail(seed.id)),
-              ),
-          };
-        },
+      body: Stack(
+        children: [
+          BlocBuilder<ProductDetailBloc, ProductDetailState>(
+            builder: (context, state) {
+              return switch (state) {
+                // Loading still shows the Hero image (from the seed) under the
+                // skeleton so the transition lands on the real photo.
+                ProductDetailLoading() => DetailSkeleton(),
+                ProductDetailLoaded(:final product) => _DetailContent(product),
+                ProductDetailError(:final message) => ErrorView(
+                    title: "Couldn't open product",
+                    message: message,
+                    onRetry: () => context
+                        .read<ProductDetailBloc>()
+                        .add(FetchProductDetail(seed.id)),
+                  ),
+              };
+            },
+          ),
+          // Floating chrome (design v5 §06): a back button always, and the
+          // favorite only over content (not the error state, which has its own
+          // centered layout). Both sit inside the top safe area.
+          const _FloatingBack(),
+          BlocBuilder<ProductDetailBloc, ProductDetailState>(
+            buildWhen: (a, b) => (a is ProductDetailError) != (b is ProductDetailError),
+            builder: (context, state) => state is ProductDetailError
+                ? const SizedBox.shrink()
+                : _FloatingFavorite(product: seed),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Circular back button floating over the gallery, top-left (design v5 §06).
+class _FloatingBack extends StatelessWidget {
+  const _FloatingBack();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: _CircleButton(
+            icon: Icons.arrow_back_ios_new,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular favorite button floating over the gallery, top-right (design v5
+/// §06). UI-only for now — Phase E wires it to FavoritesCubit.
+class _FloatingFavorite extends StatelessWidget {
+  const _FloatingFavorite({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Align(
+          alignment: Alignment.topRight,
+          // Red heart (design v5 §06). TODO(phase-e): fill to Icons.favorite
+          // (solid) when favorited, wire to FavoritesCubit.toggle(product.id).
+          child: _CircleButton(
+            icon: Icons.favorite_border,
+            iconColor: AppColors.sale,
+            onPressed: null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A white circular icon button used for the floating back / favorite controls.
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.icon,
+    required this.onPressed,
+    this.iconColor = AppColors.ink,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        icon: Icon(icon, size: 18, color: iconColor),
+        // Hold the glyph's color even while disabled (the favorite is Phase E),
+        // so it doesn't fall back to the theme's grey disabled tint.
+        disabledColor: iconColor,
+        onPressed: onPressed,
       ),
     );
   }
@@ -83,7 +176,7 @@ class _DetailContent extends StatelessWidget {
               _Gallery(product: product),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: _Info(product: product),
+                child: ProductInfo(product: product),
               ),
             ],
           ),
@@ -186,9 +279,10 @@ class _Dots extends StatelessWidget {
           width: isActive ? 20 : 8,
           height: 8,
           decoration: BoxDecoration(
-            color: isActive ? AppColors.white : AppColors.white.withValues(
-              alpha: 0.5,
-            ),
+            // Active dot is primary (design v5 §06); the rest a muted grey.
+            color: isActive
+                ? AppColors.primary
+                : AppColors.muted.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         );
@@ -197,115 +291,12 @@ class _Dots extends StatelessWidget {
   }
 }
 
-/// Title, price, meta and description block.
-class _Info extends StatelessWidget {
-  const _Info({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(product.title, style: AppTypography.heading),
-        const SizedBox(height: AppSpacing.md),
-        _Price(product: product),
-        const SizedBox(height: AppSpacing.lg),
-        _MetaRow(product: product),
-        const SizedBox(height: AppSpacing.xl),
-        Text('Description', style: AppTypography.title),
-        const SizedBox(height: AppSpacing.sm),
-        Text(product.description, style: AppTypography.body),
-      ],
-    );
-  }
-}
-
-/// Price line — same discount rule as the card: struck-through original next to
-/// the discounted price when discounted, otherwise just the price.
-class _Price extends StatelessWidget {
-  const _Price({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final priceStyle = AppTypography.heading.copyWith(
-      fontFamily: AppTypography.monoFamily,
-    );
-
-    if (!product.hasDiscount) {
-      return Text('\$${product.price.toStringAsFixed(2)}', style: priceStyle);
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          '\$${product.discountedPrice.toStringAsFixed(2)}',
-          style: priceStyle.copyWith(color: AppColors.sale),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Text(
-          '\$${product.price.toStringAsFixed(2)}',
-          style: AppTypography.body.copyWith(
-            decoration: TextDecoration.lineThrough,
-            color: AppColors.muted,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Text(
-          '-${product.discountPercentage.round()}%',
-          style: AppTypography.caption.copyWith(color: AppColors.sale),
-        ),
-      ],
-    );
-  }
-}
-
-/// Rating, stock and brand on one line under the price.
-class _MetaRow extends StatelessWidget {
-  const _MetaRow({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final lowStock = product.stock <= 5;
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Icon(Icons.star_rounded, size: 18, color: AppColors.rating),
-        Text(product.rating.toStringAsFixed(2), style: AppTypography.caption),
-        _dot(),
-        Text(
-          lowStock ? 'Low Stock (${product.stock})' : 'In Stock',
-          style: AppTypography.caption.copyWith(
-            color: lowStock ? AppColors.lowStock : AppColors.inStock,
-          ),
-        ),
-        if (product.brand.isNotEmpty) ...[
-          _dot(),
-          Text(product.brand, style: AppTypography.caption),
-        ],
-      ],
-    );
-  }
-
-  Widget _dot() => Text(
-        '·',
-        style: AppTypography.caption.copyWith(color: AppColors.muted),
-      );
-}
-
-/// Sticky bottom action bar (design v4 §06).
+/// Sticky bottom action bar (design v5 §06): a single full-width "Add to Cart"
+/// button carrying the price. The favorite moved to the floating header, so the
+/// CTA is one primary action.
 ///
-/// UI-only for now: the Favorite and Add to Cart actions are Phase E (bonus),
-/// so the buttons render exactly as designed but are disabled. Wiring them to
-/// FavoritesCubit / CartCubit lands with that phase.
+/// UI-only for now — Add to Cart is Phase E (bonus), so the button renders
+/// exactly as designed but is disabled until CartCubit lands.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.product});
 
@@ -321,26 +312,18 @@ class _BottomBar extends StatelessWidget {
           color: AppColors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
-          children: [
-            // TODO(phase-e): wire to FavoritesCubit.toggle(product.id).
-            OutlinedButton(
-              onPressed: null,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.all(AppSpacing.md),
-              ),
-              child: const Icon(Icons.favorite_border),
+        // TODO(phase-e): wire to CartCubit.add(product) + SnackBar.
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: null,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             ),
-            const SizedBox(width: AppSpacing.md),
-            // TODO(phase-e): wire to CartCubit.add(product) + SnackBar.
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: null,
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('Add to Cart'),
-              ),
-            ),
-          ],
+            icon: const Icon(Icons.shopping_cart_outlined),
+            // Price is the paid price (design v5 §06).
+            label: Text('Add to Cart · \$${product.price.toStringAsFixed(2)}'),
+          ),
         ),
       ),
     );
