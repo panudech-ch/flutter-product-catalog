@@ -61,16 +61,21 @@ class ProductCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CachedNetworkImage(
-            imageUrl: product.thumbnail,
-            fit: BoxFit.cover,
-            // Neutral placeholder while loading; a broken-image glyph on failure
-            // so a bad URL never leaves an empty hole.
-            placeholder: (_, _) => const ColoredBox(color: AppColors.border),
-            errorWidget: (_, _, _) => const ColoredBox(
-              color: AppColors.border,
-              child: Icon(Icons.image_not_supported_outlined,
-                  color: AppColors.muted),
+          // Hero source into the detail gallery — the tag must match the detail
+          // page's first image (`product-{id}`) so the thumbnail flies across.
+          Hero(
+            tag: 'product-${product.id}',
+            child: CachedNetworkImage(
+              imageUrl: product.thumbnail,
+              fit: BoxFit.cover,
+              // Neutral placeholder while loading; a broken-image glyph on
+              // failure so a bad URL never leaves an empty hole.
+              placeholder: (_, _) => const ColoredBox(color: AppColors.border),
+              errorWidget: (_, _, _) => const ColoredBox(
+                color: AppColors.border,
+                child: Icon(Icons.image_not_supported_outlined,
+                    color: AppColors.muted),
+              ),
             ),
           ),
           if (product.hasDiscount)
