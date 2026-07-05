@@ -27,6 +27,8 @@ abstract class ProductRemoteDataSource {
   });
 
   Future<List<CategoryModel>> getCategories();
+
+  Future<ProductModel> getProduct(int id);
 }
 
 class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
@@ -89,6 +91,23 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
           .whereType<Map<String, dynamic>>()
           .map(CategoryModel.fromJson)
           .toList();
+    } on DioException catch (e) {
+      throw AppException.fromDio(e);
+    }
+  }
+
+  @override
+  Future<ProductModel> getProduct(int id) async {
+    // /products/{id} returns a single product object (not the paged envelope).
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiConstants.productById(id),
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const ServerException('Empty response from server');
+      }
+      return ProductModel.fromJson(data);
     } on DioException catch (e) {
       throw AppException.fromDio(e);
     }

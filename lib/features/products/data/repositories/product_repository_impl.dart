@@ -4,6 +4,7 @@ import 'package:product_category/core/error/exception_mapper.dart';
 import 'package:product_category/core/error/failures.dart';
 import 'package:product_category/features/products/data/datasources/product_remote_data_source.dart';
 import 'package:product_category/features/products/domain/entities/category.dart';
+import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/domain/entities/products_page.dart';
 import 'package:product_category/features/products/domain/repositories/product_repository.dart';
 
@@ -61,6 +62,11 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Future<Either<Failure, List<Category>>> getCategories() {
     return _guard(_remoteDataSource.getCategories);
+  }
+
+  @override
+  Future<Either<Failure, Product>> getProduct(int id) {
+    return _guard(() => _remoteDataSource.getProduct(id));
   }
 
   /// The one exception→failure boundary: run [request], wrap success in [Right],

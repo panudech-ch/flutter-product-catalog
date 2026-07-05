@@ -5,9 +5,11 @@ import 'package:product_category/features/products/data/datasources/product_remo
 import 'package:product_category/features/products/data/repositories/product_repository_impl.dart';
 import 'package:product_category/features/products/domain/repositories/product_repository.dart';
 import 'package:product_category/features/products/domain/usecases/get_categories.dart';
+import 'package:product_category/features/products/domain/usecases/get_product_detail.dart';
 import 'package:product_category/features/products/domain/usecases/get_products.dart';
 import 'package:product_category/features/products/domain/usecases/get_products_by_category.dart';
 import 'package:product_category/features/products/domain/usecases/search_products.dart';
+import 'package:product_category/features/products/presentation/bloc/product_detail_bloc.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
 
 /// Service locator — the one place that constructs the whole dependency graph.
@@ -55,8 +57,11 @@ void _registerProducts() {
   sl.registerLazySingleton<GetCategories>(
     () => GetCategories(sl<ProductRepository>()),
   );
+  sl.registerLazySingleton<GetProductDetail>(
+    () => GetProductDetail(sl<ProductRepository>()),
+  );
 
-  // Bloc is a factory, not a singleton: each screen gets a fresh instance with
+  // Blocs are factories, not singletons: each screen gets a fresh instance with
   // its own lifecycle (created on entry, closed on exit) — never shared.
   sl.registerFactory<ProductListBloc>(
     () => ProductListBloc(
@@ -65,5 +70,8 @@ void _registerProducts() {
       sl<GetProductsByCategory>(),
       sl<GetCategories>(),
     ),
+  );
+  sl.registerFactory<ProductDetailBloc>(
+    () => ProductDetailBloc(sl<GetProductDetail>()),
   );
 }

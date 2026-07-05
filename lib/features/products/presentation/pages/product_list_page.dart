@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:product_category/core/di/injection.dart';
 import 'package:product_category/core/widgets/empty_view.dart';
 import 'package:product_category/core/widgets/error_view.dart';
+import 'package:product_category/features/products/domain/entities/product.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
+import 'package:product_category/features/products/presentation/pages/product_detail_page.dart';
 import 'package:product_category/features/products/presentation/widgets/category_chips.dart';
 import 'package:product_category/features/products/presentation/widgets/product_grid.dart';
 
@@ -74,6 +76,17 @@ class _ProductListViewState extends State<_ProductListView> {
     }
     context.read<ProductListBloc>().add(FilterByCategory(slug));
     setState(() {});
+  }
+
+  void _openDetail(Product product) {
+    // The list owns navigation; the grid/card only report the tap. Pass the
+    // tapped product so the detail page can show the Hero image and headline
+    // info immediately, before its own fetch returns the full detail.
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductDetailPage(product: product),
+      ),
+    );
   }
 
   // Ask for the next page once the user scrolls past 80% of the list. The bloc's
@@ -160,6 +173,7 @@ class _ProductListViewState extends State<_ProductListView> {
                   Expanded(
                     child: ProductGrid(
                       products: state.products,
+                      onTapProduct: _openDetail,
                       scrollController: _scrollController,
                       showFooterLoader: state.isLoadingMore,
                     ),
