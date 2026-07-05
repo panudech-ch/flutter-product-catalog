@@ -114,9 +114,16 @@ class _CircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A subtle border + shadow so the white button stays visible on any
+    // backdrop — not just over a photo, but also on the white error screen and
+    // the light shimmer skeleton, where a plain white circle would vanish.
     return Material(
       color: AppColors.white,
-      shape: const CircleBorder(),
+      shape: const CircleBorder(
+        side: BorderSide(color: AppColors.border),
+      ),
+      elevation: 2,
+      shadowColor: Colors.black26,
       clipBehavior: Clip.antiAlias,
       child: IconButton(
         icon: Icon(icon, size: 18, color: AppColors.ink),

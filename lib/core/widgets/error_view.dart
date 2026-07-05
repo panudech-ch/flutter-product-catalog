@@ -40,10 +40,19 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.cloud_off_outlined,
-              size: 48,
-              color: AppColors.sale,
+            // The icon sits in a soft sale-tinted disc (design v6 §04) so the
+            // error reads as a deliberate illustration, not a stray glyph.
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.sale.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_outlined,
+                size: 40,
+                color: AppColors.sale,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(title, style: AppTypography.title, textAlign: TextAlign.center),

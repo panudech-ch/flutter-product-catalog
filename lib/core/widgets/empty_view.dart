@@ -14,7 +14,7 @@ class EmptyView extends StatelessWidget {
   const EmptyView({
     required this.title,
     required this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = Icons.inventory_2_outlined,
     this.buttonLabel,
     this.onAction,
     super.key,
@@ -46,7 +46,16 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.muted),
+            // The icon sits in a soft tinted disc (design v6 §04/§10) so it reads
+            // as a deliberate illustration, not a stray glyph on the background.
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.muted.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 40, color: AppColors.muted),
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(title, style: AppTypography.title, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.sm),

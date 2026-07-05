@@ -86,25 +86,24 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
             // but map it to the skeleton so the switch is total.
             SearchIdle() || SearchLoading() => const ProductGrid.skeleton(),
             SearchLoaded() => _Results(
-                state: state,
-                scrollController: _scrollController,
-                onRefresh: _refresh,
-                onTapProduct: _openDetail,
-              ),
+              state: state,
+              scrollController: _scrollController,
+              onRefresh: _refresh,
+              onTapProduct: _openDetail,
+            ),
             SearchEmpty(:final query) => EmptyView(
-                icon: Icons.search_off,
-                title: 'No results',
-                message:
-                    'Nothing matches "$query". '
-                    'Try another keyword or check the spelling.',
-                buttonLabel: 'Clear search',
-                onAction: _editQuery,
-              ),
+              icon: Icons.search_off,
+              title: 'No results',
+              message:
+                  'Nothing matches "$query". '
+                  'Try another keyword or check the spelling.',
+              buttonLabel: 'Clear search',
+              onAction: _editQuery,
+            ),
             SearchError(:final message, :final query) => ErrorView(
-                message: message,
-                onRetry: () =>
-                    context.read<SearchBloc>().add(SubmitQuery(query)),
-              ),
+              message: message,
+              onRetry: () => context.read<SearchBloc>().add(SubmitQuery(query)),
+            ),
           };
         },
       ),
@@ -113,12 +112,12 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
 
   /// The query to echo in the app-bar bar for the current state.
   String _queryOf(SearchState state) => switch (state) {
-        SearchLoading(:final query) => query,
-        SearchLoaded(:final query) => query,
-        SearchEmpty(:final query) => query,
-        SearchError(:final query) => query,
-        SearchIdle() => '',
-      };
+    SearchLoading(:final query) => query,
+    SearchLoaded(:final query) => query,
+    SearchEmpty(:final query) => query,
+    SearchError(:final query) => query,
+    SearchIdle() => '',
+  };
 }
 
 /// The loaded results: a "Results for … · N found" header above the paginated
