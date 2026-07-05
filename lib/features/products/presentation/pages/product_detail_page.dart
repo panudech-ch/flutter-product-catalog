@@ -43,9 +43,11 @@ class _ProductDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // No AppBar: the gallery runs edge-to-edge to the top (design v5 §06) and
-    // the back / favorite controls float over it. A Stack layers the floating
-    // controls above whichever state's body is showing.
+    // No AppBar: the gallery runs edge-to-edge to the top (design v5 §06). The
+    // back button floats over the whole screen (it must exist on every state,
+    // including error, which has no gallery). The favorite lives inside the
+    // gallery itself, so it stays pinned to the image in both the portrait and
+    // the two-column wide layout instead of flying to the screen corner.
     return Scaffold(
       body: Stack(
         children: [
@@ -66,15 +68,15 @@ class _ProductDetailView extends StatelessWidget {
               };
             },
           ),
-          // Floating chrome (design v5 §06): a back button always, and the
-          // favorite only over content (not the error state, which has its own
-          // centered layout). Both sit inside the top safe area.
-          const _FloatingBack(),
+          // Loaded shows its back button inside the gallery (pinned to the
+          // photo). Loading and error have no gallery, so they get a
+          // screen-level back button instead.
           BlocBuilder<ProductDetailBloc, ProductDetailState>(
-            buildWhen: (a, b) => (a is ProductDetailError) != (b is ProductDetailError),
-            builder: (context, state) => state is ProductDetailError
+            buildWhen: (a, b) =>
+                (a is ProductDetailLoaded) != (b is ProductDetailLoaded),
+            builder: (context, state) => state is ProductDetailLoaded
                 ? const SizedBox.shrink()
-                : _FloatingFavorite(product: seed),
+                : const _FloatingBack(),
           ),
         ],
       ),
@@ -103,44 +105,12 @@ class _FloatingBack extends StatelessWidget {
   }
 }
 
-/// Circular favorite button floating over the gallery, top-right (design v5
-/// §06). UI-only for now — Phase E wires it to FavoritesCubit.
-class _FloatingFavorite extends StatelessWidget {
-  const _FloatingFavorite({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        child: Align(
-          alignment: Alignment.topRight,
-          // Red heart (design v5 §06). TODO(phase-e): fill to Icons.favorite
-          // (solid) when favorited, wire to FavoritesCubit.toggle(product.id).
-          child: _CircleButton(
-            icon: Icons.favorite_border,
-            iconColor: AppColors.sale,
-            onPressed: null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A white circular icon button used for the floating back / favorite controls.
+/// A white circular icon button — the floating back control over the gallery.
 class _CircleButton extends StatelessWidget {
-  const _CircleButton({
-    required this.icon,
-    required this.onPressed,
-    this.iconColor = AppColors.ink,
-  });
+  const _CircleButton({required this.icon, required this.onPressed});
 
   final IconData icon;
   final VoidCallback? onPressed;
-  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -149,19 +119,40 @@ class _CircleButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
-        icon: Icon(icon, size: 18, color: iconColor),
-        // Hold the glyph's color even while disabled (the favorite is Phase E),
-        // so it doesn't fall back to the theme's grey disabled tint.
-        disabledColor: iconColor,
+        icon: Icon(icon, size: 18, color: AppColors.ink),
         onPressed: onPressed,
       ),
     );
   }
 }
 
-/// The loaded layout: scrolling gallery + info, with a sticky bottom CTA.
+/// The loaded layout. Width-driven (design v5 §09): a single scrolling column
+/// on phones, and a two-column split — gallery left, info + CTA right — once
+/// there's enough width (tablets and landscape).
 class _DetailContent extends StatelessWidget {
   const _DetailContent(this.product);
+
+  final Product product;
+
+  /// The width at/above which the detail splits into two columns (design v5
+  /// §09 — the same 600dp breakpoint the grid uses).
+  static const double wideBreakpoint = 600;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return constraints.maxWidth >= wideBreakpoint
+            ? _WideLayout(product: product)
+            : _PortraitLayout(product: product);
+      },
+    );
+  }
+}
+
+/// Phone layout: gallery and info scroll together above a sticky bottom CTA.
+class _PortraitLayout extends StatelessWidget {
+  const _PortraitLayout({required this.product});
 
   final Product product;
 
@@ -187,15 +178,80 @@ class _DetailContent extends StatelessWidget {
   }
 }
 
+/// Wide layout (≥600dp): gallery on the left (~45%), info + CTA on the right
+/// (~55%). Each side scrolls independently and the CTA docks at the bottom of
+/// the info column, not across the whole screen (design v5 §09).
+class _WideLayout extends StatelessWidget {
+  const _WideLayout({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Gallery left. A Stack keeps the back button pinned to the column's
+        // top-left corner while the image itself is centered vertically and
+        // capped, so the 1:1 photo doesn't blow up to the full 45% width and
+        // the back button doesn't drift to the middle with it.
+        Expanded(
+          flex: 45,
+          child: Stack(
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: _Gallery(product: product, showBackButton: false),
+                ),
+              ),
+              const Align(
+                alignment: Alignment.topLeft,
+                child: _FloatingBack(),
+              ),
+            ],
+          ),
+        ),
+        // Info + CTA right, as its own column so the CTA docks to the info
+        // side rather than the full width. SafeArea keeps the content clear of
+        // the status bar since there's no gallery on this side to fill it.
+        Expanded(
+          flex: 55,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    children: [ProductInfo(product: product)],
+                  ),
+                ),
+                _BottomBar(product: product),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Swipeable image gallery with page dots (design v4 §06).
 ///
 /// The first image is the Hero target — it shares `product-{id}` with the list
 /// card, so the tapped thumbnail flies into this gallery. Dots are hidden when
 /// there's a single image (nothing to page through).
 class _Gallery extends StatefulWidget {
-  const _Gallery({required this.product});
+  const _Gallery({required this.product, this.showBackButton = true});
 
   final Product product;
+
+  /// Whether the back button floats inside the gallery. True in portrait (the
+  /// gallery fills the top of the screen); false in the wide layout, where the
+  /// gallery is centered and the back button is placed by the column instead,
+  /// so it doesn't drift to the middle with the centered image.
+  final bool showBackButton;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -253,6 +309,13 @@ class _GalleryState extends State<_Gallery> {
               left: 0,
               right: 0,
               child: _Dots(count: images.length, active: _page),
+            ),
+          // Back button floats over the image, top-left (portrait only — the
+          // wide layout places its own back button at the column corner).
+          if (widget.showBackButton)
+            const Align(
+              alignment: Alignment.topLeft,
+              child: _FloatingBack(),
             ),
         ],
       ),
@@ -312,11 +375,13 @@ class _BottomBar extends StatelessWidget {
           color: AppColors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        // TODO(phase-e): wire to CartCubit.add(product) + SnackBar.
         child: SizedBox(
           width: double.infinity,
+          // Presentational CTA: enabled so it reads as a live primary button,
+          // but with no cart behind it (cart is out of the assignment's scope),
+          // so the tap is intentionally a no-op.
           child: FilledButton.icon(
-            onPressed: null,
+            onPressed: () {},
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             ),

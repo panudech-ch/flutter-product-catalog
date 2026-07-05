@@ -55,6 +55,15 @@ void main() {
 
   testWidgets('app boots with the light theme and shows the list screen',
       (tester) async {
+    // Use a portrait phone viewport: the default test window (800x600) is
+    // landscape, where the list chrome collapses the "Discover" title into an
+    // inline search (design v5 §09). This test is about the app booting into
+    // the list, so pin the common portrait case.
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const ProductCatalogApp());
 
     // MaterialApp is present and using our theme (primary color wired through).
