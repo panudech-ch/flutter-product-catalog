@@ -32,6 +32,10 @@ void main() {
     brand: 'Essence',
     thumbnail: 'thumb.webp',
     images: ['1.webp', '2.webp'],
+    sku: 'BEA-ESS-ESS-001',
+    shippingInformation: 'Ships in 3-5 business days',
+    warrantyInformation: '1 week warranty',
+    returnPolicy: '30 days return policy',
   );
 
   ProductDetailBloc build() => ProductDetailBloc(getProductDetail);

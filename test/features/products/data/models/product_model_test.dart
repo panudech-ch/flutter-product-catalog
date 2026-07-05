@@ -18,6 +18,10 @@ void main() {
         'brand': 'Essence',
         'thumbnail': 'thumbnail.webp',
         'images': ['1.webp', '2.webp'],
+        'sku': 'BEA-ESS-ESS-001',
+        'shippingInformation': 'Ships in 3-5 business days',
+        'warrantyInformation': '1 week warranty',
+        'returnPolicy': '30 days return policy',
       };
 
       final model = ProductModel.fromJson(json);
@@ -27,9 +31,14 @@ void main() {
       expect(model.title, 'Essence Mascara Lash Princess');
       expect(model.price, 9.99);
       expect(model.images, ['1.webp', '2.webp']);
+      expect(model.brand, 'Essence');
+      expect(model.sku, 'BEA-ESS-ESS-001');
+      expect(model.shippingInformation, 'Ships in 3-5 business days');
+      expect(model.warrantyInformation, '1 week warranty');
+      expect(model.returnPolicy, '30 days return policy');
     });
 
-    test('is defensive: missing brand, int price, null images', () {
+    test('is defensive: missing brand -> null, int price, null images', () {
       final json = {
         'id': 5,
         'title': 'No Brand Item',
@@ -46,18 +55,41 @@ void main() {
 
       final model = ProductModel.fromJson(json);
 
-      expect(model.brand, 'Unbranded'); // fallback applied
+      // brand is null (not "Unbranded"): 47% of products have none, and the UI
+      // branches on absence to show the category alone (design v5 §06).
+      expect(model.brand, isNull);
       expect(model.price, 10.0); // coerced to double
       expect(model.images, isEmpty); // null -> empty list, no crash
+      // Missing spec strings degrade to empty, never null-crash.
+      expect(model.sku, '');
+      expect(model.shippingInformation, '');
     });
 
-    test('computes discountedPrice and hasDiscount', () {
+    test('empty brand string is treated as absent (null)', () {
+      final model = ProductModel.fromJson({
+        'id': 6,
+        'title': 't',
+        'description': 'd',
+        'category': 'c',
+        'price': 1.0,
+        'discountPercentage': 0,
+        'rating': 4,
+        'stock': 1,
+        'brand': '', // empty -> null, so the eyebrow drops the segment
+        'thumbnail': 't.webp',
+        'images': <String>[],
+      });
+
+      expect(model.brand, isNull);
+    });
+
+    test('derives originalPrice from the discount and hasDiscount', () {
       final model = ProductModel.fromJson({
         'id': 1,
         'title': 't',
         'description': 'd',
         'category': 'c',
-        'price': 100.0,
+        'price': 75.0, // the paid price
         'discountPercentage': 25.0,
         'rating': 4,
         'stock': 1,
@@ -67,7 +99,27 @@ void main() {
       });
 
       expect(model.hasDiscount, isTrue);
-      expect(model.discountedPrice, 75.0);
+      // original = price / (1 - pct/100) = 75 / 0.75 = 100
+      expect(model.originalPrice, 100.0);
+    });
+
+    test('originalPrice equals price when there is no discount', () {
+      final model = ProductModel.fromJson({
+        'id': 2,
+        'title': 't',
+        'description': 'd',
+        'category': 'c',
+        'price': 40.0,
+        'discountPercentage': 0,
+        'rating': 4,
+        'stock': 1,
+        'brand': 'b',
+        'thumbnail': 't.webp',
+        'images': <String>[],
+      });
+
+      expect(model.hasDiscount, isFalse);
+      expect(model.originalPrice, 40.0);
     });
   });
 
