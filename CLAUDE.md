@@ -103,7 +103,10 @@ repo ใช้ **gitflow CLI มาตรฐานของเจ้าของ
 
 ---
 
-## 6. สถานะปัจจุบัน (อัปเดต 2026-07-04 — ระหว่าง Phase A)
+## 6. สถานะปัจจุบัน (อัปเดต 2026-07-05 — ระหว่าง Phase D3)
+
+> **Design ล่าสุด = v4** (`docs/design/Product-Catalog-UI-v4.pdf` ยังไม่เก็บเข้า repo — เจ้าของแนบมาใน chat) ·
+> v4 = v2 + §09 Landscape + §10 Search×Category (mutually exclusive 3-mode). **v4 ยังไม่ save เข้า `docs/design/`**
 
 > **วิธีทำงานที่ตกลงกัน (สำคัญ):**
 > - **ไม่ทำ TDD** — เขียนโค้ดก่อน แล้ว test ตาม (test-after). test เฉพาะ layer ที่มีค่า
@@ -121,12 +124,16 @@ PHASE A — Core foundation (global)
   ✅ A4  Shared widgets      (ErrorView/EmptyView/ShimmerBox) — merged (Phase A ครบ)
 PHASE B — Products core (data flow)
   ✅ B1  Domain   (Product entity, ProductRepository interface, GetProducts usecase) — merged
-  ⏭️ B2  Data     (ProductModel, RemoteDataSource, RepositoryImpl)
-PHASE C — Product List (เห็นบนจอครั้งแรก)
-  ⏭️ C1  ProductListBloc (states/events)     — bloc_test
-  ⏭️ C2  ProductListPage + ProductCard + grid + 3 states  — widget test
-  ⏭️ C3  Pagination (LoadMore + infinite scroll)
-PHASE D — Features:  Search (debounce) · Category filter · Product Detail (+Hero)
+  ✅ B2  Data     (ProductModel, RemoteDataSource, RepositoryImpl)                    — merged
+PHASE C — Product List
+  ✅ C1  ProductListBloc (states/events)                        — merged (bloc_test)
+  ✅ C2  ProductListPage + ProductCard + grid + 4 states        — merged (widget test)
+  ✅ C3  Pagination (LoadMore + droppable + footer loader)      — merged
+PHASE D — Features
+  ✅ D1  Search (debounce 400ms + restartable, paginated)       — merged
+  ✅ D2  Category filter (§10 3-mode exclusive + masonry grid)  — merged
+  🚧 D3  Product Detail (+Hero) — **กำลังทำ (branch feature/product-detail, ยังไม่ commit)**
+  ⏳ Landscape chrome สูงเกิน — รอ design ตอบ prompt (ส่งไปแล้ว)
 PHASE E — Bonus:     Wishlist (persist) · Cart (เบา) · Pull-refresh + Animation · Splash
 PHASE F — Finalize:  README (+screenshots, design link) · cleanup (ลบ theme_preview) · git review
 ```
@@ -142,17 +149,35 @@ PHASE F — Finalize:  README (+screenshots, design link) · cleanup (ลบ the
 - **A4 Shared widgets:** `lib/core/widgets/` — `ErrorView` (retry), `EmptyView` (action ปุ่ม optional),
   `ShimmerBox` (อิฐ skeleton, ห่อ package `shimmer`) · copy default ตาม copy spec §8 ·
   skeleton grid/detail จริงประกอบตอน Phase C · เพิ่ม dep `shimmer: ^3.0.0`
-- **B1 Domain:** `lib/features/products/domain/` — `Product` entity (+rules discountedPrice/hasDiscount),
-  `ProductsPage` (hasReachedMax จาก total จริง), `ProductRepository` (abstract, คืน `Either<Failure,_>`),
-  `GetProducts` usecase + `lib/core/usecase/usecase.dart` (UseCase base) · reuse โค้ดดีจาก POC (domain เท่านั้น) ·
-  เพิ่ม dev dep `mocktail`
-- **Tests:** 27 ผ่าน (+ get_products: success/failure/param-passing)
-- lint บังคับ `always_use_package_imports` (ใช้ `package:` import ทั้งโปรเจกต์)
+- **B1 Domain / B2 Data:** `lib/features/products/domain|data/` — Product/ProductsPage/Category entity,
+  ProductModel (parse JSON เอง, defensive), RemoteDataSource+RepositoryImpl (ใช้ `_getPage`/`_guard<T>` ร่วม),
+  usecases: GetProducts/SearchProducts/GetProductsByCategory/GetCategories/**GetProductDetail** ·
+  endpoints ครบ: list/search/category/categories/**product-by-id**
+- **C1–C3 List:** `ProductListBloc` (single bloc — search/filter/pagination = state ของหน้าเดียว §05/§10) ·
+  `ProductListPage`+`ProductGrid`(**masonry** — card สูงตาม content)+`ProductCard`+`CategoryChips` ·
+  4 states + LoadMore(droppable)+search(debounce/restartable)+3-mode exclusive(§10)
+- **สำคัญ — Bloc pattern ที่ตัดสินแล้ว:** mode (query/category) = **field ของ bloc** ·
+  chip chrome (categories+selectedCategory) = **field ของ base `ProductListState`** (ทุก state พก) →
+  chip เสถียรทุก state · **LoadMore อ่าน mode จาก `state` ไม่ใช่ field** (กัน desync — เคยพลาด 2 รอบ)
+- **Deps ที่เพิ่มมา:** flutter_bloc, bloc_concurrency, stream_transform, cached_network_image, shimmer,
+  flutter_staggered_grid_view · dev: bloc_test, mocktail
+- **Tests: 58 ผ่าน** · lint บังคับ `always_use_package_imports`
+- **⚠️ widget test gotcha (จำ):** async mocktail handler + infinite shimmer **ค้าง** widget test →
+  ใช้ `MockBloc`+`whenListen` seed state ตรง ๆ (ดู `product_list_page_test.dart`) ·
+  รัน test แบบ background เสมอ (นาน ~1-2 นาที) · **อย่า `pkill -9 flutter/dart`** (temp dir พัง)
 
-### ⏭️ กำลังจะทำต่อ — **B2 Data** (ตัวถัดไป)
-- `ProductModel`/`ProductsPageModel` (parse JSON เอง — defensive, ไม่ใช้ freezed), `RemoteDataSource` (Dio),
-  `RepositoryImpl` (map exception → Failure) → register ใน DI (`_registerProducts`)
-- โค้ด data มีใน POC `feature/get-products-vertical-slice` แล้ว — เอามาจัดต่อแบบเดียวกับ B1
+### 🚧 กำลังทำ — **D3 Product Detail** (branch `feature/product-detail`, ยังไม่ commit)
+**เสร็จแล้ว (analyze clean):** data (`getProduct(id)` datasource/repo) · usecase `GetProductDetail` ·
+`ProductDetailBloc` (3 states: Loading/Loaded/Error, แยกจาก ListBloc) + event `FetchProductDetail(id)` ·
+register DI (`GetProductDetail` singleton + `ProductDetailBloc` factory)
+**เหลือทำ (UI + wire):**
+1. `ProductDetailPage` — gallery (`PageView`+dots, ซ่อน dots ถ้า `images.length<=1`) + info + sticky bottom CTA + 3 states
+2. **Hero** — card รูปใน list ห่อ `Hero(tag: 'product-${id}')` + detail header tag เดียวกัน (§5.1 ต้องตรง 2 ฝั่ง)
+3. **Navigation** — `ProductCard.onTap` (มี param แล้ว แต่ page ยังส่ง null) → `Navigator.push` ไป detail ·
+   wire ที่ `ProductListPage`/`ProductGrid` (`onTapProduct`)
+4. `DetailSkeleton` (shimmer) + bloc_test (success/error) + widget test
+- copy error detail: "Couldn't open product / We couldn't load this product's details. Please try again."
+- design: v4 §06 (detail 3 states) · landscape detail 2-column §09 = ทำทีหลัง (รอ design landscape)
 
 ### 🌿 Branch ที่เก็บไว้ (ยังไม่ลบ)
 - `feature/get-products-vertical-slice` — **POC เดิม** มีโค้ด products domain/data + test
