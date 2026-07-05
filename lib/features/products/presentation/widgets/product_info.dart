@@ -21,27 +21,30 @@ class ProductInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Eyebrow(product: product),
+        // Eyebrow on the left, rating pill on the right of the same row
+        // (design v5 §06).
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: _Eyebrow(product: product)),
+            const SizedBox(width: AppSpacing.sm),
+            _RatingPill(rating: product.rating),
+          ],
+        ),
         const SizedBox(height: AppSpacing.sm),
         Text(product.title, style: AppTypography.heading),
         const SizedBox(height: AppSpacing.md),
-        Row(
-          children: [
-            _RatingPill(rating: product.rating),
-            const SizedBox(width: AppSpacing.sm),
-            _StockLabel(stock: product.stock),
-          ],
-        ),
+        _StockLabel(stock: product.stock),
         const SizedBox(height: AppSpacing.lg),
         _Price(product: product),
         const SizedBox(height: AppSpacing.md),
         _SkuPill(sku: product.sku),
-        const SizedBox(height: AppSpacing.xl),
-        _SpecList(product: product),
-        const SizedBox(height: AppSpacing.xl),
-        Text('Description', style: AppTypography.title),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.lg),
+        // Description sits above the spec cards, with no "Description" heading —
+        // the body text stands on its own (design v5 §06).
         Text(product.description, style: AppTypography.body),
+        const SizedBox(height: AppSpacing.lg),
+        _SpecList(product: product),
       ],
     );
   }
@@ -62,8 +65,13 @@ class _Eyebrow extends StatelessWidget {
         brand == null ? product.category : '$brand · ${product.category}';
     return Text(
       text.toUpperCase(),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      // Primary-colored eyebrow (design v5 §06) — the brand/category line reads
+      // as an accent, not muted meta.
       style: AppTypography.caption.copyWith(
-        color: AppColors.muted,
+        color: AppColors.primary,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.5,
       ),
     );
@@ -212,9 +220,9 @@ class _SkuPill extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // Solid grey fill (design v5 §06) — a flat chip, no outline.
+        color: AppColors.border,
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         'SKU $sku',
@@ -279,34 +287,32 @@ class _SpecRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        // Soft grey fill (design v5 §06), a hair of outline to define the card.
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.button),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 20, color: AppColors.primary),
-          ),
+          // Plain icon, no circle backing (design v5 §06).
+          Icon(icon, size: 22, color: AppColors.primary),
           const SizedBox(width: AppSpacing.md),
-          SizedBox(
-            width: 88,
-            child: Text(
-              label,
-              style: AppTypography.caption.copyWith(color: AppColors.muted),
-            ),
-          ),
+          // Label stacked above the value, not split left/right.
           Expanded(
-            child: Text(
-              value,
-              style: AppTypography.body.copyWith(color: AppColors.ink),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.caption.copyWith(color: AppColors.muted),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  value,
+                  style: AppTypography.body.copyWith(color: AppColors.ink),
+                ),
+              ],
             ),
           ),
         ],

@@ -117,10 +117,11 @@ class _FloatingFavorite extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: Align(
           alignment: Alignment.topRight,
-          // TODO(phase-e): fill to Icons.favorite (red) when favorited, wire to
-          // FavoritesCubit.toggle(product.id).
+          // Red heart (design v5 §06). TODO(phase-e): fill to Icons.favorite
+          // (solid) when favorited, wire to FavoritesCubit.toggle(product.id).
           child: _CircleButton(
             icon: Icons.favorite_border,
+            iconColor: AppColors.sale,
             onPressed: null,
           ),
         ),
@@ -131,10 +132,15 @@ class _FloatingFavorite extends StatelessWidget {
 
 /// A white circular icon button used for the floating back / favorite controls.
 class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.onPressed});
+  const _CircleButton({
+    required this.icon,
+    required this.onPressed,
+    this.iconColor = AppColors.ink,
+  });
 
   final IconData icon;
   final VoidCallback? onPressed;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +149,10 @@ class _CircleButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
-        icon: Icon(icon, size: 18, color: AppColors.ink),
+        icon: Icon(icon, size: 18, color: iconColor),
+        // Hold the glyph's color even while disabled (the favorite is Phase E),
+        // so it doesn't fall back to the theme's grey disabled tint.
+        disabledColor: iconColor,
         onPressed: onPressed,
       ),
     );
@@ -270,9 +279,10 @@ class _Dots extends StatelessWidget {
           width: isActive ? 20 : 8,
           height: 8,
           decoration: BoxDecoration(
-            color: isActive ? AppColors.white : AppColors.white.withValues(
-              alpha: 0.5,
-            ),
+            // Active dot is primary (design v5 §06); the rest a muted grey.
+            color: isActive
+                ? AppColors.primary
+                : AppColors.muted.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         );
