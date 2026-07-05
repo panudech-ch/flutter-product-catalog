@@ -3,8 +3,8 @@ part of 'product_list_bloc.dart';
 /// Events the product list screen can dispatch.
 ///
 /// Sealed so the bloc's handlers cover every case and the compiler flags any
-/// new event that isn't handled. C1 ships [FetchProducts] only — LoadMore
-/// (C3) and Search/Filter (Phase D) are added as those phases land.
+/// new event that isn't handled. Since design v6 §10, search is its own route
+/// and bloc — the list owns only Browse, Category and pagination.
 sealed class ProductListEvent extends Equatable {
   const ProductListEvent();
 
@@ -23,19 +23,13 @@ class LoadMore extends ProductListEvent {
   const LoadMore();
 }
 
-/// The search query changed. An empty/blank query returns to the full product
-/// list. Debounced in the bloc so typing doesn't fire a request per keystroke.
-class SearchQueryChanged extends ProductListEvent {
-  const SearchQueryChanged(this.query);
-
-  final String query;
-
-  @override
-  List<Object?> get props => [query];
+/// Pull-to-refresh: reload the first page of the current mode (Browse or the
+/// selected category) from the top, keeping the chips as they are.
+class RefreshProducts extends ProductListEvent {
+  const RefreshProducts();
 }
 
 /// Filter by a category, or return to Browse when [slug] is null ("All").
-/// Selecting a category clears any active search (§10 — modes are exclusive).
 class FilterByCategory extends ProductListEvent {
   const FilterByCategory(this.slug);
 
