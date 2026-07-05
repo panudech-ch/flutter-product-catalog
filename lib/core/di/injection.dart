@@ -11,6 +11,7 @@ import 'package:product_category/features/products/domain/usecases/get_products_
 import 'package:product_category/features/products/domain/usecases/search_products.dart';
 import 'package:product_category/features/products/presentation/bloc/product_detail_bloc.dart';
 import 'package:product_category/features/products/presentation/bloc/product_list_bloc.dart';
+import 'package:product_category/features/products/presentation/bloc/search_bloc.dart';
 
 /// Service locator — the one place that constructs the whole dependency graph.
 ///
@@ -66,12 +67,16 @@ void _registerProducts() {
   sl.registerFactory<ProductListBloc>(
     () => ProductListBloc(
       sl<GetProducts>(),
-      sl<SearchProducts>(),
       sl<GetProductsByCategory>(),
       sl<GetCategories>(),
     ),
   );
   sl.registerFactory<ProductDetailBloc>(
     () => ProductDetailBloc(sl<GetProductDetail>()),
+  );
+  // Search is its own route and concern, so it gets its own bloc (design v6
+  // §10) — it only needs the search use case, never the list's browse/category.
+  sl.registerFactory<SearchBloc>(
+    () => SearchBloc(sl<SearchProducts>()),
   );
 }
