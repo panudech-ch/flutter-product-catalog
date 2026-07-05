@@ -99,58 +99,103 @@ class _ProductListViewState extends State<_ProductListView> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Discover'),
-        // Search + category chips stay pinned below the title (persistent
-        // chrome, design §04/§10), surviving content swaps between states.
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(112),
-          // Keep the chrome clear of the display cutout in landscape (the notch
-          // sits on the left), so the first "All" chip isn't hidden behind it.
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Search products…',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close),
-                              onPressed: _clearSearch,
-                            ),
-                    ),
-                  ),
-                ),
-                // Chip chrome lives on the base state, so it's available in every
-                // state — the row stays stable whether the grid is loading,
-                // empty, showing results, or "no results".
-                BlocBuilder<ProductListBloc, ProductListState>(
-                  builder: (context, state) {
-                    return CategoryChips(
-                      categories: state.categories,
-                      selectedSlug: state.selectedCategory,
-                      onSelected: _selectCategory,
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
+  /// The search field. Shared between the portrait bottom row and the landscape
+  /// inline title, so both stay in sync with the same controller.
+  Widget _searchField() {
+    return TextField(
+      controller: _searchController,
+      onChanged: _onSearchChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search products…',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _searchController.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: _clearSearch,
+              ),
+      ),
+    );
+  }
+
+  /// The category chip row — persistent chrome (design §04/§10). Chips live on
+  /// the base state, so the row is stable across every state (loading, empty,
+  /// results, no-results).
+  Widget _categoryChips() {
+    return BlocBuilder<ProductListBloc, ProductListState>(
+      builder: (context, state) {
+        return CategoryChips(
+          categories: state.categories,
+          selectedSlug: state.selectedCategory,
+          onSelected: _selectCategory,
+        );
+      },
+    );
+  }
+
+  /// Portrait chrome: the "Discover" title with search + chips stacked below.
+  PreferredSizeWidget _portraitAppBar() {
+    return AppBar(
+      title: const Text('Discover'),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(112),
+        // Keep the chrome clear of the display cutout in landscape (the notch
+        // sits on the left), so the first "All" chip isn't hidden behind it.
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: _searchField(),
+              ),
+              _categoryChips(),
+              const SizedBox(height: 8),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Landscape chrome: the title gives way to an inline search (capped ~360dp)
+  /// so only the chip row sits below, reclaiming vertical space (design v5 §09).
+  PreferredSizeWidget _landscapeAppBar() {
+    return AppBar(
+      titleSpacing: 16,
+      title: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: _searchField(),
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            children: [
+              _categoryChips(),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Landscape has little vertical room, so the large title collapses: the
+    // search moves inline into the app bar (capped ~360dp) and only the chips
+    // stay below it. Portrait keeps the full "Discover" title with search +
+    // chips stacked underneath (design v5 §09).
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
+    return Scaffold(
+      appBar: isLandscape ? _landscapeAppBar() : _portraitAppBar(),
       // Horizontal-only: keep the grid clear of the landscape notch; the AppBar
       // already handles the top inset.
       body: SafeArea(
